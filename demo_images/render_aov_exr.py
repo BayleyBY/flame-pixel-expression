@@ -259,10 +259,15 @@ header = {
 OpenEXR.File(header, channels).write(f"{OUT_DIR}/aov_demo_render.exr")
 
 with open(f"{OUT_DIR}/aov_demo_manifest.txt", "w") as f:
-    f.write("Cryptomatte object ids for aov_demo_render.exr (float32 hash -> `id` variable)\n\n")
+    f.write("Cryptomatte object ids for aov_demo_render.exr\n")
+    f.write("(idByte1-4 = the hash's four hex pairs in decimal -- type these into\n")
+    f.write(" crypto_pick_2rank/4rank; Flame's variable fields clamp at +/-5000, so the\n")
+    f.write(" raw float32 id can't be typed and is rebuilt from the bytes in-node)\n\n")
     for oid in sorted(OBJ_NAMES):
-        f.write(f"  {OBJ_NAMES[oid]:<12} hex {OBJ_HASH_HEX[OBJ_NAMES[oid]]}   "
-                f"float32 id = {OBJ_HASH_F[oid]!r}\n")
+        hx = OBJ_HASH_HEX[OBJ_NAMES[oid]]
+        bts = " ".join(f"{int(hx[i:i+2], 16):>3}" for i in (0, 2, 4, 6))
+        f.write(f"  {OBJ_NAMES[oid]:<12} hex {hx}   idByte1-4: {bts}   "
+                f"(float32 {OBJ_HASH_F[oid]!r})\n")
     f.write("\nScene ground truth:\n")
     f.write("  camera at (0, 1.6, 6.5) looking at (0, 0.9, 0), 45 deg horizontal fov\n")
     f.write("  sphere_red   centre (-1.6, 1.0, 0.0) r 1.0, velocity +0.55 x/frame\n")

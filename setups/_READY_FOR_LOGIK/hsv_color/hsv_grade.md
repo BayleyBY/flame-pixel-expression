@@ -8,7 +8,9 @@
 
 **Expects:** HSV data in → HSV data out (bracket with `rgb_to_hsv` … `hsv_to_rgb`)
 
-**Variables:** `hueShift` (0), `satGain` (1.0), `satGamma` (1.0), `valGain` (1.0), `valGamma` (1.0)
+**Variables:** `hueShift` (0°), `satGain` (100 %), `satGamma` (100 %), `valGain` (100 %), `valGamma` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Node dependencies
 **Pipeline:** `rgb_to_hsv` → **this node** → `hsv_to_rgb`
@@ -23,16 +25,17 @@ See `documentation/node_dependencies.md` for the full wiring guide.
 (H on red, S on green, V on blue, i.e. the output of `rgb_to_hsv`), not a picture. It exists
 to demonstrate what becomes trivial once hue/sat/value are ordinary channels:
 
-- `hueShift` — **additive hue rotation that wraps for free** (`fract`, matching the decoder):
-  0.5 flips every colour to its complement, small values nudge a cast around the wheel.
-- `satGain` × `satGamma` — gain scales saturation; **gamma contours it**: `satGamma` > 1
+- `hueShift` — **additive hue rotation that wraps for free** (`fract`, matching the decoder),
+  in degrees: 180° flips every colour to its complement, small values nudge a cast around the
+  wheel.
+- `satGain` × `satGamma` — gain scales saturation; **gamma contours it**: `satGamma` > 100
   drains weakly-coloured pixels to grey while fully-saturated ones keep their punch
   (a per-pixel "saturation soft-knee" with no RGB-space equivalent — `vibrance` is the
   closest single-node cousin).
 - `valGain` × `valGamma` — a brightness gain + gamma applied to V only, so hue and
   saturation are mathematically untouched (unlike an RGB gamma, which shifts saturation).
 
-Neutral defaults (`hueShift` 0 / gains and gammas 1) make it a pass-through.
+Neutral defaults (`hueShift` 0° / gains and gammas 100) make it a pass-through.
 
 ### Practical notes
 - S is clamped to 0..1 on output — over-range saturation would make `hsv_to_rgb`
@@ -48,7 +51,7 @@ Neutral defaults (`hueShift` 0 / gains and gammas 1) make it a pass-through.
 ### Quick test
 Wire a colourful clip → `rgb_to_hsv` → **this node** → `hsv_to_rgb` (Front 1 each time).
 With the defaults the chain output matches the source exactly (pass-through). Set
-`hueShift` 0.5 → **every colour flips to its complement** (reds↔cyans, greens↔magentas).
-Back to 0, set `satGamma` 3.0 → **pale/washed areas drain to grey while strongly-coloured
+`hueShift` 180 → **every colour flips to its complement** (reds↔cyans, greens↔magentas).
+Back to 0, set `satGamma` 300 → **pale/washed areas drain to grey while strongly-coloured
 areas keep their punch**. Viewing this node's own output (no `hsv_to_rgb`) shows
 false-colour HSV data — that's correct, not a bug.

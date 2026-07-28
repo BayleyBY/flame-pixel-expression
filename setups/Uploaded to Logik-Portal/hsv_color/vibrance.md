@@ -8,7 +8,9 @@
 
 **Expects:** your working/display space (saturation-based)
 
-**Variables:** `vibrance` (0.0), `saturation` (1.0), `skinProtect` (0.0)
+**Variables:** `vibrance` (0 %), `saturation` (100 %), `skinProtect` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -28,9 +30,9 @@ brightness is held fixed — only chroma moves.
 ### Controls
 - `vibrance` — the smart lift (0 = off). Positive adds, negative pulls dull colours toward
   grey while sparing vivid ones.
-- `saturation` — a plain master multiply on top (1.0 = unchanged), if you also want a
+- `saturation` — a plain master multiply on top (100 = unchanged), if you also want a
   flat push.
-- `skinProtect` — 0..1, how strongly to spare the skin-hue band (~orange) so faces don't go
+- `skinProtect` — 0–100, how strongly to spare the skin-hue band (~orange) so faces don't go
   radioactive when you push everything else.
 
 ### Why use it

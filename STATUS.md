@@ -1,7 +1,7 @@
 # Project status
 
 *Hand-maintained dashboard — update alongside CLAUDE.md/README on library changes
-(`/sync-docs` does not manage this file). Last updated: **2026-07-23**.*
+(`/sync-docs` does not manage this file). Last updated: **2026-07-28**.*
 
 ## Library
 
@@ -14,12 +14,57 @@
 
 ## Pending verification / attention
 
+- ⚠ **UI drag-range rescale (2026-07-28) — the whole library changed; NOTHING re-verified
+  in Flame yet.** 368 variables across 106 setups were rescaled to drag-friendly UI units
+  (0–100 %, degrees, ÷N — see the "UI drag-range rescale" block in `tools/generate_setups.py`).
+  Rendered output at defaults is mathematically unchanged (UI value ÷ factor = old value),
+  and all 158 pass the validator + glslangValidator, but **every Portal copy is now stale**
+  and the "verified in Flame 2027.1" status strictly re-opens until a spot re-check.
+  Priority spot-checks: `julia` (longest expression, 6.7k chars — 6% past the previously
+  proven ceiling), one voronoi, one hue tool (`hue_rotate`), one animated (`wave_sine`),
+  one degrees angle (`rays`/`sdf_polygon`).
 - ⚠ **`channel_pack` / `channel_unpack`** — widened to 4 channels 2026-07-23 (ch4 = Front 2
   luma on OutMatte; unpack `pick` 3 = m1). **Not yet re-verified in Flame**; Quick tests in
   their `.md`s. Portal still has the 3-wide versions until the user re-uploads.
 - ⚠ **`radial_ramp`, `palette_quantize`** (WORK IN PROGRESS) — 2026-07-21 bug-fixes never
   eyeballed in Flame; their Quick tests flag exactly what to confirm.
-- **Next Portal batch** (user's call): the 4-wide pair update + `hsv_grade`.
+- **Next Portal batch** (user's call): now effectively the whole library (rescale), plus the
+  4-wide pack pair + `hsv_grade`.
+
+## 2026-07-28 session log
+
+- **Two MV-QC demo EXRs added** (`demo_images/`, gitignored, seeded scripts):
+  `mv_garbage_demo.exr` (pan/vortex/zoom + confetti garbage) and
+  `mv_garbage_sphere_demo.exr` (sphere moving L→R; all-negative garbage vectors —
+  invisible in a raw view, confetti in `motion_vector_visualize`). Both verified
+  working in Flame by the user; recipes in `demo_images/README.md`.
+- **Crypto pickers reworked for byte-entry ids (✅ VERIFIED in Flame 2026-07-28 — user
+  pulled a working matte from the demo EXR, proving `uint` + `uintBitsToFloat` integer
+  ops work in Flame's dialect, first use in the library):** the user discovered Flame's
+  variable fields **hard-clamp typed entry to ±5000**, making raw float32 Cryptomatte ids
+  untypeable. `crypto_pick_2rank`/`4rank` now take `idByte1-4` (the hash's four hex pairs
+  as decimal 0–255) and rebuild the exact float32 in a formula. Manifest +
+  `render_aov_exr.py` now print the byte values. Clamp fact recorded in CLAUDE.md gotchas.
+- **`pmatte_sphere` prad default 1.0 → 500; `pmatte_rings` ringScale → pct with retuned
+  default** (UI 10 = math 0.1, ~63-world-unit ring spacing) — both were calibrated for
+  normalized 0..1 P data, useless at real world scale. Note: ringScale's default changes
+  LOOK (not just units), unlike the blanket rescale. User verified `pmatte_sphere` works
+  in Flame with the renamed vars (below).
+- **`pmatte_sphere`/`pmatte_rings`/`pmatte_rays` variable rename**: `cenR/cenG/cenB` →
+  `cenX/cenY/cenZ` (`pmatte_rays`: `cenX`/`cenZ`) — they are world-space coordinates, not
+  colours, and the R/G/B names invited exactly the "why is it black" confusion. Bare
+  `x`/`y`/`z` are impossible (reserved built-ins). `box_matte` keeps `cenR/G/B` (genuinely
+  RGB colour values). Shared `DIST3` formula updated; docs/README/translations synced.
+  These three setups now also differ from their Portal copies.
+- **UI drag-range rescale**: Flame value fields drag in whole-number steps, so 0..1-range
+  variables (mix amounts, thresholds, hue fractions, tiny frequencies, radian angles) were
+  unusable to click-drag. A build-time rescale layer in the generator (`RESCALE_BY_NAME` +
+  `RESCALE` tables) now emits them in UI units — percent (÷100), degrees (`radians()` or
+  ÷360 for hue/turn fractions), or ÷N for tiny frequencies — while `SETUPS` keeps natural
+  math units. Defaults/keyframes scale up so on-load output is identical. `.md` variable
+  tables auto-annotate units (%/°/÷N). Deliberately NOT rescaled: pixel sizes/counts,
+  depth/P-world values (pass units), seeds, integer selectors, physical lens units, stops,
+  crypto ids, `difference_matte` gain.
 
 ## 2026-07-23 session log
 

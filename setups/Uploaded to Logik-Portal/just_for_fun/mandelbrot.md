@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `zoom` (400.0), `cRe` (0.0), `cIm` (0.0), `gain` (1.0), `gamma` (1.0)
+**Variables:** `zoom` (400.0), `cRe` (0 %), `cIm` (0 %), `gain` (100 %), `gamma` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -50,9 +52,10 @@ familiar Mandelbrot look unchanged.
 
 ### Output (`gain` / `gamma`)
 **Grayscale** — the escape value written to RGB **and** Matte (via `_solid`). Two shaping
-controls ride on it, both default `1.0` (so the default look is the raw value):
-- **`gamma`** curves the bands — `>1` darkens the mids and pushes more area to black
-  (crisper edges), `<1` lifts them (more glow).
+controls ride on it, both default `100` (= a neutral 1.0 in the maths, so the default look
+is the raw value):
+- **`gamma`** curves the bands — `>100` darkens the mids and pushes more area to black
+  (crisper edges), `<100` lifts them (more glow).
 - **`gain`** scales overall brightness after the curve (the result is re-clamped to 0..1).
 
 Order is `clamp(pow(escape, gamma) * gain, 0, 1)`. Tint downstream, or drive a mask off the Matte.

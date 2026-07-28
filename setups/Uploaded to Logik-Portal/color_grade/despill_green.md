@@ -1,6 +1,6 @@
 # despill_green
 
-**What it does:** Reduces green where it exceeds the red/blue average; `spill` 0→1 sets strength.
+**What it does:** Reduces green where it exceeds the red/blue average; `spill` 0–100 sets strength.
 
 **Use case:** Remove green-screen spill from a foreground.
 
@@ -8,12 +8,14 @@
 
 **Expects:** your working space (keep consistent)
 
-**Variables:** `spill` (1.0)
+**Variables:** `spill` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
 **Green-screen despill** — clamps the green channel to no more than the average of red and
-blue (`min(g, (r+b)/2)`), the standard suppression. `spill` blends from 0 (off) to 1 (full).
+blue (`min(g, (r+b)/2)`), the standard suppression. `spill` blends from 0 (off) to 100 (full).
 
 ### Practical notes
 - Removes green contamination on edges and transmissive areas before/after keying; red and

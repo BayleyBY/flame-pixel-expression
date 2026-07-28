@@ -6,9 +6,11 @@
 
 **Inputs:** Front 1 (+ Matte 1 to render OutMatte)
 
-**Expects:** scene-linear / your working space (clip thresholds hi=1.0, lo=0.0 assume normalised values)
+**Expects:** scene-linear / your working space (clip thresholds hi=100, lo=0 = pixel values 1.0/0.0, assuming normalised values)
 
-**Variables:** `hi` (1.0), `lo` (0.0), `freq` (0.15), `phase` (0.0)
+**Variables:** `hi` (100 %), `lo` (0 %), `freq` (15 %), `phase` (0°)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Notes
 
@@ -17,8 +19,9 @@ without changing the underlying pixels you grade against.
 
 ### How it works
 - Clipping is detected on the **per-channel max**, `chmax = max(r,g,b)`: at or above `hi`
-  (default 1.0) the pixel is "over" → **red** stripes; at or below `lo` (default 0.0) it is
-  "under" → **blue** stripes; everything between passes through untouched.
+  (default 100, i.e. a pixel value of 1.0) the pixel is "over" → **red** stripes; at or below
+  `lo` (default 0) it is "under" → **blue** stripes; everything between passes through
+  untouched.
 - The stripe pattern is `step(0.0, sin((x + y) * freq + phase))` — a hard diagonal hatch.
   `freq` sets the stripe pitch; **`phase` is keyframable**, so animate it to make the stripes
   crawl (a moving hatch is easier to spot than a static one).

@@ -1,6 +1,6 @@
 # sdf_rounded_box
 
-**What it does:** Rounded rectangle (`corner`); `hollow` 0..1 cuts out the middle.
+**What it does:** Rounded rectangle (`corner`); `hollow` 0–100 cuts out the middle.
 
 **Use case:** Soft-cornered framing masks and outlines.
 
@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `bx` (200), `by` (120), `corner` (40), `hollow` (0.0), `soft` (2.0)
+**Variables:** `bx` (200), `by` (120), `corner` (40), `hollow` (0 %), `soft` (2.0)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

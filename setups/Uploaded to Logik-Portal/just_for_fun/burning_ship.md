@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `zoom` (400.0), `cRe` (0.0), `cIm` (0.0), `gain` (1.0), `gamma` (1.0)
+**Variables:** `zoom` (400.0), `cRe` (0 %), `cIm` (0 %), `gain` (100 %), `gamma` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -33,6 +35,6 @@ distort and morph the silhouette; leave them at `(0,0)` for the familiar look.
 
 ### Output / downstream (`gain` / `gamma`)
 **Grayscale** via `_solid` — escape value to RGB **and** Matte (the Matte masks). As in
-`mandelbrot`, `gamma` curves the bands and `gain` scales brightness after, both default `1.0`
+`mandelbrot`, `gamma` curves the bands and `gain` scales brightness after, both default `100`
 (`clamp(pow(escape, gamma) * gain, 0, 1)`). Identical workflow to `mandelbrot`. Blur
 downstream if the bands read too hard.

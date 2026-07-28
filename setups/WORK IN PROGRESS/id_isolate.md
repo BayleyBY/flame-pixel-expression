@@ -8,7 +8,9 @@
 
 **Expects:** any (mask is data; grades in your working space)
 
-**Variables:** `gain` (1.0), `tintR` (1.0), `tintG` (1.0), `tintB` (1.0)
+**Variables:** `gain` (100 %), `tintR` (100 %), `tintG` (100 %), `tintB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** beauty (Front 1) + ID mask (Matte 1) → **this node**
@@ -34,6 +36,6 @@ of a key.
 
 ### Quick test
 Beauty on **Front 1**, ANY high-contrast clip or matte on **Matte 1** (a `radial_ramp`
-render works). Set `tintR` 2.0, `tintG` 0.3, `tintB` 0.3 → **the masked region turns hot
+render works). Set `tintR` 200, `tintG` 30, `tintB` 30 → **the masked region turns hot
 red**, everything else passes through untouched. With nothing on Matte 1 the mask reads 0
 and the node outputs the beauty bit-for-bit — the classic "it does nothing" trap.

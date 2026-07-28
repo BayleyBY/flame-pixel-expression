@@ -59,6 +59,34 @@ status — **this layout is hand-managed by the user; do not "fix" it back to fl
   Quick test and a `DEPENDS` entry. The user confirmed it loads and works correctly and
   staged it in `_READY_FOR_LOGIK/hsv_color/` for the next Portal upload batch.
 
+## ⭐ UI drag-range rescale (2026-07-28) — variables now live in drag-friendly units
+Flame's value fields click-drag in whole-number steps, so variables whose useful range was
+0..1 (mix amounts, thresholds, hue fractions), radians, or tiny fractions (`freq` 0.05)
+could not be dragged. A **build-time rescale layer** in `tools/generate_setups.py` fixes
+this for **368 variables across 106 setups** (all buckets, Portal included — user's call
+2026-07-28):
+- **`SETUPS` stays in natural math units** — expressions, defaults, and the inline comments
+  there are unchanged and still correct at source level.
+- The `RESCALE_BY_NAME` (global by variable name) and `RESCALE` (per-setup, overrides
+  global; `None` = exempt) tables map each variable to a kind; `_apply_rescale()` then
+  substitutes the convert-back form into the emitted expressions and scales the stored
+  default/keyframes up. Kinds: **"pct"** (UI 0–100 → `(v / 100.0)`, 339 vars),
+  **"turns"** (UI degrees of hue-wheel/turn → `(v / 360.0)`, 16), **"deg"** (UI degrees →
+  `radians(v)`, 10), or a **number N** (→ `(v / N)`; `zone_plate`/`thin_film` ×10000,
+  `uv_test_chart` ×1000). Rendered output at defaults is identical (UI ÷ factor = old value).
+- **Deliberately NOT rescaled** (don't "fix"): pixel sizes/counts, depth/P-world values
+  (units follow the input pass), seeds, integer selectors (`pick`/`type`/`pack`/`flipG`),
+  physical lens units (`focalLen`/`fStop`), stops, crypto `id`/`tol`, `lacunarity`,
+  `difference_matte` `gain` (explicit `None` exempt).
+- `.md` variable lines auto-annotate units (`%`, `°`, `÷N`) with a legend; `generate_all()`
+  warns on RESCALE entries that name a missing setup/variable.
+- **Adding a setup:** write GLSL in math units as always, then add RESCALE entries for any
+  variable whose UI range would be sub-unit (or rely on the global name rules).
+- ⚠ Consequence: every emitted file changed (2026-07-28) — **Portal copies are stale and
+  the per-setup "verified in Flame" status is re-opened** until a spot re-check (see
+  STATUS.md for the priority list; `julia`'s longest expression grew to ~6.7k chars, ~6%
+  past the previously proven length ceiling).
+
 ## Commands
 Generator + validator are pure-stdlib Python 3 — no deps, no venv, no install step.
 - `python3 tools/generate_setups.py` — regenerate all 158 `.pixel_expression_node` files +
@@ -99,7 +127,9 @@ history at commit `9b056db` or earlier if a format question ever needs ground tr
 `tools/generate_setups.py` is the **single source of truth**. All 158 `.pixel_expression_node`
 files and their companion `.md` docs are generated from it.
 - Add/change a setup → edit the `SETUPS` list, then add its `CATEGORY`, `DOCS`, and
-  `EXPECTS` entries (the script warns if `DOCS`/`EXPECTS` are missing). Optionally add a
+  `EXPECTS` entries (the script warns if `DOCS`/`EXPECTS` are missing), plus `RESCALE`
+  entries for any sub-unit-range variable (see "UI drag-range rescale" above — write the
+  GLSL in math units; the rescale layer handles the UI). Optionally add a
   `NOTES` entry — long-form Markdown appended to the setup's `.md` under a `## Notes`
   heading (workflow, recipes, gotchas); all 158 setups currently have one. Also add a
   `QUICK_TEST` entry (rendered as a `### Quick test` block at the end of the Notes) whenever
@@ -205,6 +235,14 @@ files and their companion `.md` docs are generated from it.
   Front inputs. But **OutMatte only renders when Matte 1 is connected**, whatever the
   expression references.
 - No neighbour sampling (only the current pixel of each input).
+- **Variable value fields hard-clamp typed entry to ±5000** (user-discovered 2026-07-28).
+  Any value a user must TYPE beyond that range needs a workaround — this is why
+  `crypto_pick_2rank`/`4rank` take the Cryptomatte id as four decimal bytes (`idByte1-4`,
+  the hash's hex pairs) and rebuild the float32 in-node with `uintBitsToFloat`, instead of
+  a single `id` float (raw ids run to ±1e38). Keep new setups' typeable values within ±5000.
+  **VERIFIED in Flame 2026-07-28** (user pulled working crypto mattes) — which also proves
+  integer GLSL (`uint`/`uintBitsToFloat`) works in Flame's dialect; both are whitelisted in
+  the validator. Reuse the byte-split pattern for any bit-precise or out-of-clamp value.
 
 ## Conventions used across the library
 - **Depth tools:** depth always arrives on **Matte 1 (`m1`)**.
@@ -285,6 +323,10 @@ so everything is inlined). All are verified in Flame, but they're the most compl
 the library — so if you edit one, they're the most likely to need a fresh live-compile check.
 
 ## Live-Flame status
+- ⚠ **2026-07-28 caveat: the UI drag-range rescale regenerated every setup**, so the
+  verification below describes the pre-rescale GLSL. The math is unchanged by construction
+  and all 158 still pass both offline checkers, but no rescaled file has been loaded in
+  Flame yet — spot-check priorities in STATUS.md.
 - **✅ The eval is CLOSED — superseded by the Logik Portal upload (2026-07-22).** Everything in
   `setups/Uploaded to Logik-Portal/` (112 setups) **is verified to work in Flame 2027.1** and published. That
   includes 13 of the 15 setups revoked by the 2026-07-21 bug-fix pass, the fixed hue-matrix

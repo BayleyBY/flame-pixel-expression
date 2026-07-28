@@ -8,7 +8,9 @@
 
 **Expects:** linear RGB by the paper (Machado 2009); display-encoded sRGB works as the common QC approximation
 
-**Variables:** `type` (0), `amount` (1.0)
+**Variables:** `type` (0), `amount` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -30,7 +32,7 @@ arrays or branches — and each output channel is a single `dot()` against `w`.
 
 ### Controls
 - `type` picks the deficiency (round to 0/1/2; the step thresholds are at 0.5 and 1.5).
-- `amount` 0..1 blends original→full simulation (handy for an A/B nudge).
+- `amount` 0–100 blends original→full simulation (handy for an A/B nudge).
 
 ### Practical notes
 - **Colour space:** the Machado matrices are **derived in linear RGB**. Many tools (Chrome

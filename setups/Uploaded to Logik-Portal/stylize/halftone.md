@@ -8,7 +8,9 @@
 
 **Expects:** display-referred / working image (luma-driven look)
 
-**Variables:** `cell` (12), `angle` (0.4), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `cell` (12), `angle` (22.9183°), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Notes
 
@@ -19,7 +21,7 @@ shrink to tiny dots (reads as light), exactly like print. Output is two-colour, 
 to black ink on white paper.
 
 ### How it works
-1. Pixel coordinates are rotated by `angle` (radians) so the dot grid can sit at the
+1. Pixel coordinates are rotated by `angle` (degrees) so the dot grid can sit at the
    traditional ~15-45 degree screen angle instead of square-on.
 2. `mod(coords, cell)` folds everything into one cell; the dot is the SDF of a circle whose
    radius is `0.5 * cell * sqrt(1 - luma)` (the `sqrt` makes ink *area* roughly linear in
@@ -29,12 +31,12 @@ to black ink on white paper.
 
 ### Controls
 - `cell` — dot pitch in pixels. Smaller = finer screen.
-- `angle` — screen rotation in radians (~0.4 ≈ 23 deg is a good print angle).
+- `angle` — screen rotation in degrees (~23° is a good print angle).
 - `aR/aG/aB` (ink) and `bR/bG/bB` (paper) — the two tones. Default is ink black / paper
   white; swap them or set a colour for duotone (e.g. ink = deep blue on cream paper).
 
 ### Recipes
-- **Comic halftone:** `cell` 6-10, `angle` 0.4, leave colours black/white.
+- **Comic halftone:** `cell` 6-10, `angle` ~23, leave colours black/white.
 - **Pop-art duotone:** set ink to a saturated magenta and paper to pale yellow.
 - **Animated reveal:** keyframe `cell` from large to 1 to dissolve the dot-screen into the
   full image.

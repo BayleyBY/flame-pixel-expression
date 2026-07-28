@@ -1,6 +1,6 @@
 # radar_sweep
 
-**What it does:** Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings; animate `sweep` 0→2π.
+**What it does:** Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings; animate `sweep` 0→360°.
 
 **Use case:** Radar/sonar HUDs, sci-fi scanner overlays, oscilloscope looks.
 
@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `sweep` (animated), `decay` (3.0), `ringFreq` (0.02), `glowR` (0.1), `glowG` (1.0), `glowB` (0.3)
+**Variables:** `sweep` (animated°), `decay` (3.0), `ringFreq` (2 %), `glowR` (10 %), `glowG` (100 %), `glowB` (30 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Notes
 
@@ -24,8 +26,8 @@ phosphor afterglow that fades the further behind the line you are, over faint ra
   combined brightness.
 
 ### Practical notes
-- **`sweep` is the keyframed clock** (0 → 2π over frames 1–100 = one full revolution) — scrub to
-  spin it. Reverse the keys to sweep the other way; extend past 2π for multiple turns.
+- **`sweep` is the keyframed clock** (0 → 360° over frames 1–100 = one full revolution) — scrub to
+  spin it. Reverse the keys to sweep the other way; extend past 360° for multiple turns.
 - `decay` sets afterglow length (higher = shorter, tighter trail); `ringFreq` sets range-ring
   spacing. Recolour via `glowR/glowG/glowB`.
 - Generated look (tag Raw/Data). Screen it over a HUD/background; OutMatte drives glow or comps

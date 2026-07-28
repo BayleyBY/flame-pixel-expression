@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `twist` (0.0), `zoom` (1.0)
+**Variables:** `twist` (0°), `zoom` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -35,8 +37,8 @@ the circle), `green` the normalised radius. The result is the classic **tiny-pla
 mirror-ball / 360-reframe** unwrap-rewrap.
 
 ### Controls
-- **`twist`** rotates the angular axis (radians) — spins the planet.
-- **`zoom`** scales the radius — `>1` pulls the horizon in, `<1` pushes it out.
+- **`twist`** rotates the angular axis (degrees) — spins the planet.
+- **`zoom`** scales the radius — `>100` pulls the horizon in, `<100` pushes it out.
 - Aspect-corrected (Y normalised by height/width) so the circle stays round at any res.
 
 ### ST-map precision (live-Flame lesson, 2026-07-23)

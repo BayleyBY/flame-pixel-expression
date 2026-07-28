@@ -8,7 +8,9 @@
 
 **Expects:** your working/display space (hue-based)
 
-**Variables:** `srcHue` (0.33), `dstHue` (0.0), `tol` (0.06), `soft` (0.05)
+**Variables:** `srcHue` (118.8°), `dstHue` (0°), `tol` (21.6°), `soft` (18°)
+
+_**°** = degrees._
 
 ## Notes
 
@@ -16,8 +18,8 @@
 `dstHue` (luma-preserving), passing everything outside the band through untouched.
 
 ### Controls
-- `srcHue` = the colour to change, `dstHue` = what to change it to; `tol` = band half-width,
-  `soft` = edge feather.
+- `srcHue` = the colour to change, `dstHue` = what to change it to (hue angles in degrees,
+  0–360°); `tol` = band half-width, `soft` = edge feather (both also in degrees).
 
 ### Practical notes
 - This is the **`dHue`-only special case** of `hsl_targeted` (which also gives saturation and

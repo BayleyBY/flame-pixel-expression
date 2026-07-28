@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear, or display-referred for a Photoshop-style screen
 
-**Variables:** `gain` (1.0)
+**Variables:** `gain` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** pass A (Front 1) + pass B (Front 2) → **this node**

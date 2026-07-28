@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear (operates on the max channel / highlights)
 
-**Variables:** `thr` (1.0), `soft` (1.0), `amount` (1.0)
+**Variables:** `thr` (100 %), `soft` (100 %), `amount` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

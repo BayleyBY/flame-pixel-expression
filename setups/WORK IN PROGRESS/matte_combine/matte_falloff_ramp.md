@@ -8,7 +8,9 @@
 
 **Expects:** any (data / value op)
 
-**Variables:** `lo` (0.0), `hi` (1.0), `gamma` (1.0)
+**Variables:** `lo` (0 %), `hi` (100 %), `gamma` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -22,6 +24,6 @@ none exists. It can only *reshape* the soft transition a matte already has (an a
 keyed edge). For a true grow/shrink/blur, use a real blur node downstream. Result on RGB + Matte.
 
 ### Quick test
-Loads neutral (`lo` 0 / `hi` 1). Wire a SOFT matte into **Matte 1**, then pull `lo` 0.3 /
-`hi` 0.7 → the soft edge visibly **hardens/tightens**. It reshapes existing softness only —
+Loads neutral (`lo` 0 / `hi` 100). Wire a SOFT matte into **Matte 1**, then pull `lo` 30 /
+`hi` 70 → the soft edge visibly **hardens/tightens**. It reshapes existing softness only —
 on a hard-edged matte nothing changes (it cannot blur; that needs a real blur node).

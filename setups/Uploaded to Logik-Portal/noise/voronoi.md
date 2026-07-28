@@ -1,6 +1,6 @@
 # voronoi
 
-**What it does:** Nearest feature-point distance; `jitter` 0=grid..1=random, `seed` = pattern/drift.
+**What it does:** Nearest feature-point distance; `jitter` 0=grid..100=random, `seed` = pattern/drift.
 
 **Use case:** Cellular/organic patterns, scales, cracked textures.
 
@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `scale` (80), `seed` (0.0), `jitter` (1.0)
+**Variables:** `scale` (80), `seed` (0.0), `jitter` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -18,7 +20,7 @@ cells. Gives cells, scales, cracks, stained-glass and caustic-like looks.
 ### Controls
 - `scale` = cell size in pixels.
 - `jitter` = how far feature points wander from a regular grid: **0 = perfectly regular
-  lattice, 1 = fully random** cells. Dial it for ordered-vs-organic.
+  lattice, 100 = fully random** cells. Dial it for ordered-vs-organic.
 - `seed` = pattern + animation (keyframe to evolve — points drift, cells reshape).
 
 ### Practical notes

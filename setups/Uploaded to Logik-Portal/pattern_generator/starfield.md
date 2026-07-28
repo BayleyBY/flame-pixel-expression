@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `cellSize` (40.0), `twinkle` (animated), `threshold` (0.92), `brightness` (1.0)
+**Variables:** `cellSize` (40.0), `twinkle` (animated %), `threshold` (92 %), `brightness` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -29,9 +31,9 @@ cell, the field is stable when you scrub (only the twinkle moves).
   small round dot.
 
 ### Practical notes
-- `cellSize` = average star spacing (px); `threshold` (0..1) = density (higher = sparser);
+- `cellSize` = average star spacing (px); `threshold` (0–100) = density (higher = sparser);
   `brightness` scales them all.
-- **`twinkle` is the keyframed clock** (0 → 1 over frames 1–100 = one twinkle cycle); each star
+- **`twinkle` is the keyframed clock** (0 → 100 over frames 1–100 = one twinkle cycle); each star
   pulses on its own `h.x` phase so they don't blink in unison.
 - One star per cell by construction — drop `cellSize` for a denser sky. RGB carries a subtle
   hash tint; OutMatte is the clean star mask (good for glow/comp).

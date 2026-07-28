@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear (Rec.709 luma weights); approximate elsewhere
 
-**Variables:** `lo` (0.3), `hi` (0.7)
+**Variables:** `lo` (30 %), `hi` (70 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `hexSize` (60.0), `lineW` (0.06), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `hexSize` (60.0), `lineW` (6 %), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -16,7 +18,7 @@ A true **hexagonal (honeycomb) tiling**. It folds the plane onto a hex lattice b
 offset square grids and keeping whichever centre is nearer (the standard "Art of Code" hex trick),
 then draws the cell border from the hex edge-distance.
 
-- `hexSize` — hexagon size in px. `lineW` — border thickness (in hex units, ~0..0.2).
+- `hexSize` — hexagon size in px. `lineW` — border thickness (~0–20 useful range).
 - Two-colour: A = cell fill, B = border. `matte` = the border mask.
 - The square grids (`pattern_generators/`) had no hex option; this fills that gap. Per-cell IDs for
   randomised fills would need the cell centre (not exposed here) — this is the tiling/border look.

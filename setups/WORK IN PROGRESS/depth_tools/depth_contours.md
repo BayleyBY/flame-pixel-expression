@@ -8,7 +8,9 @@
 
 **Expects:** raw / data (no colour management)
 
-**Variables:** `spacing` (0.1), `lineWidth` (0.05)
+**Variables:** `spacing` (0.1), `lineWidth` (5 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** depth pass (Matte 1) → **this node**
@@ -24,8 +26,9 @@ pass. Mostly a **diagnostic / look** tool: it makes the shape of a depth pass le
 glance, and doubles as a stylised contour effect.
 
 ### Practical notes
-- **Depth on Matte 1.** `spacing` and `lineWidth` are in **depth units**, so normalise first
-  (`depth_normalize`) or the lines bunch up / vanish at world-unit scales.
+- **Depth on Matte 1.** `spacing` is in **depth units** and `lineWidth` in **percent of a
+  depth unit** (100 = one unit), so normalise first (`depth_normalize`) or the lines bunch
+  up / vanish at world-unit scales.
 - Reduce `lineWidth` for fine lines; increase `spacing` for fewer of them.
 
 ### Quick test

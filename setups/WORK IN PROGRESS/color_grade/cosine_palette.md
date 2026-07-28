@@ -8,7 +8,9 @@
 
 **Expects:** any — the driver is a luma dot-product, so feed it whatever scalar you want mapped (depth, mask, value)
 
-**Variables:** `tScale` (1.0), `tOffset` (0.0)
+**Variables:** `tScale` (100 %), `tOffset` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -28,7 +30,7 @@ the cheapest way to make a depth pass, a mask, or a noise field *readable* as co
 | Want | Move |
 |------|------|
 | Thermal/heatmap of depth | wire depth (on Front 1), raise `tScale` to spread the band |
-| Slow the rainbow | lower `tScale` (e.g. 0.5) |
+| Slow the rainbow | lower `tScale` (e.g. 50) |
 | Shift which value is red | `tOffset` |
 
 Pair with `false_color_exposure` (discrete bands) when you need *readable stops* rather than a
@@ -36,5 +38,5 @@ continuous ramp.
 
 ### Quick test
 Any clip on **Front 1** → **instant rainbow false-colour** mapped by brightness. Cleanest
-demo: feed `radial_ramp`'s output → concentric spectral rings. `tScale` 0.5 slows the
+demo: feed `radial_ramp`'s output → concentric spectral rings. `tScale` 50 slows the
 rainbow; `tOffset` slides which brightness lands on red.

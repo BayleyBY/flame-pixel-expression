@@ -8,7 +8,9 @@
 
 **Expects:** raw / data (a velocity pass; the math is res-dependent — see Notes)
 
-**Variables:** `scale` (1.0), `pack` (0.0)
+**Variables:** `scale` (100 %), `pack` (0.0)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** motion-vector pass (Front 1) → **this node** → warp/retime consumer

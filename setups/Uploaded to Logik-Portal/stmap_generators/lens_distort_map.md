@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `k1` (0.1), `k2` (0.0), `squeeze` (1.0)
+**Variables:** `k1` (10 %), `k2` (0 %), `squeeze` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -31,7 +33,7 @@ Output tagged **Raw/Data** — colour-managing a coordinate map corrupts it.
   pixel-exact — match coefficients carefully and check on a grid.
 
 ### Controls
-- **`squeeze`** = anamorphic X scale (2.0 = a 2x squeeze). Use Centre to set the optical centre.
+- **`squeeze`** = anamorphic X scale (200 = a 2x squeeze). Use Centre to set the optical centre.
 - Aspect-corrected so distortion stays isotropic at any resolution.
 
 ### Typical job

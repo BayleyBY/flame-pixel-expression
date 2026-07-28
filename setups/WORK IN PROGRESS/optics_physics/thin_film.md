@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `thickness` (1.0), `scale` (0.004), `shift` (animated)
+**Variables:** `thickness` (100 %), `scale` (40, ÷10000), `shift` (animated %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **÷N** = UI value divided by N internally._
 
 ## Notes
 
@@ -26,9 +28,9 @@ hue cycles through the spectrum. Here the optical path is faked as a function of
   as a mask to comp the iridescence over something.
 
 ### Practical notes
-- `scale` sets how tightly the bands ring (try 0.001–0.02); `thickness` multiplies it, so it's
+- `scale` sets how tightly the bands ring (try 10–200); `thickness` multiplies it, so it's
   a second, more "physical" knob (thicker film = more, finer rings).
-- **`shift` is the keyframed clock** (0 → 1 over frames 1–100 = one full rainbow cycle) — scrub
+- **`shift` is the keyframed clock** (0 → 100 over frames 1–100 = one full rainbow cycle) — scrub
   to roll the colours outward. Edit the two keys for speed/length; reverse them to roll inward.
 - Tag it Raw/Data-ish — it's a generated look, not scene-linear light. Screen/add it over a
   surface for an oil-slick comp.

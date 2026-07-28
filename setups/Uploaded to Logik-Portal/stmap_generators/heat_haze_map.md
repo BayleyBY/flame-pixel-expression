@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `scale` (120.0), `seed` (0.0), `lacunarity` (2.0), `persistence` (0.5), `amp` (0.03)
+**Variables:** `scale` (120.0), `seed` (0.0), `lacunarity` (2.0), `persistence` (50 %), `amp` (3 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -30,7 +32,7 @@ wobble independently — the organic shimmer of hot air or water refraction.
 ### Controls
 - **`seed`** — **keyframe this to animate the shimmer** (the node has no time variable; the seed
   offset into the noise field is how you get motion).
-- **`amp`** = displacement strength (UV units; 0.03 default ≈ a few percent of the frame).
+- **`amp`** = displacement strength in percent of the frame (default 3).
 - **`scale`** = feature size, **`lacunarity`**/**`persistence`** shape the fbm octaves.
 
 ### ST-map precision (live-Flame lesson, 2026-07-23)

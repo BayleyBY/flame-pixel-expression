@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `digit` (0.0), `digScale` (150), `thick` (0.1), `hw` (0.42), `hh` (0.42), `lit` (1.0)
+**Variables:** `digit` (0.0), `digScale` (150), `thick` (10 %), `hw` (42 %), `hh` (42 %), `lit` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

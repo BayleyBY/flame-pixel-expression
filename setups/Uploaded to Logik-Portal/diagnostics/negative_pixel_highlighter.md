@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear / your working space (negative-channel detection on raw values)
 
-**Variables:** `eps` (0.0), `tint` (1.0)
+**Variables:** `eps` (0 %), `tint` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

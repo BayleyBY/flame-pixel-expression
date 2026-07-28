@@ -47,6 +47,15 @@ docs can't drift from the setups. Setups whose result isn't self-evident on load
 `WORK IN PROGRESS/`) additionally end with a **"Quick test"** block: exact wiring, exact
 values, and what a working result looks like.
 
+**Variable units (since 2026-07-28):** Flame's value fields click-drag in whole-number
+steps, so variables no longer operate in 0..1. Anything that was a 0..1 fraction (mix
+amounts, thresholds, colour channels, neutral-1.0 gains/gammas) is now a **percentage —
+0–100, 100 = the old 1.0**; hue positions and widths are **degrees of the hue wheel**
+(120° = green); rotations are **degrees**; a few tiny frequencies use a larger factor.
+Each setup's `.md` marks these with `%`, `°`, or `÷N` next to the default. The math is
+unchanged — the node divides back internally, so old and new setups render identically
+at their defaults.
+
 See `documentation/flame_pixel_expression_file_format.md` for the file format and
 `documentation/flame_pixel_expression_translations.md` for the Nuke→Flame GLSL mapping.
 **Setups that need another node** (ST-map→STMap, CoC→Defocus, depth/P/normal/AOV/crypto
@@ -77,12 +86,12 @@ documentation/ file-format, Nuke→Flame translations, cheatsheet, node docs,
 ### `Uploaded to Logik-Portal/matte_tools/` (was `alpha_matte_tools/`)
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
-| `alpha_crunch` | crunch alpha | Matte 1 | `thresh` 0.1 |
+| `alpha_crunch` | crunch alpha | Matte 1 | `thresh` 10 |
 | `fill_alpha` | fill alpha (>0 → 1) | Matte 1 | — |
 | `alpha_fringe` | isolate matte edges | Matte 1 | — |
-| `luma_key` | soft luminance key (Result + OutMatte) | Front 1 | `lo` 0.3, `hi` 0.7 |
+| `luma_key` | soft luminance key (Result + OutMatte) | Front 1 | `lo` 30, `hi` 70 |
 | `difference_matte` | clip vs clean-plate diff key | Front 1 + Front 2 | `gain` 5.0 |
-| `garbage_gradient_matte` | rotated linear-gradient garbage matte | none (uses Centre) | `angle` 0.0, `offset` 0.0, `feather` 100 |
+| `garbage_gradient_matte` | rotated linear-gradient garbage matte | none (uses Centre) | `angle` 0, `offset` 0.0, `feather` 100 |
 
 ### `Uploaded to Logik-Portal/pattern_generator/` + `WORK IN PROGRESS/pattern_generators/`
 Split by upload status — **in `WORK IN PROGRESS/pattern_generators/`:** `radial_ramp`, `rings`,
@@ -92,30 +101,30 @@ Split by upload status — **in `WORK IN PROGRESS/pattern_generators/`:** `radia
 
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
-| `radial_ramp` | radial gradient / vignette | none (uses Centre) | `radius` 600, `softness` 1.0, + colours |
-| `rings` | concentric rings `sin(dist)` | none (uses Centre) | `freq` 0.05, + colours |
+| `radial_ramp` | radial gradient / vignette | none (uses Centre) | `radius` 600, `softness` 100, + colours |
+| `rings` | concentric rings `sin(dist)` | none (uses Centre) | `freq` 5, + colours |
 | `rays` | radial rays via `atan` | none (uses Centre) | `rays` 8, `rot` 0, + colours |
 | `checkerboard` | checker generator | none | `size` 64, + colours |
 | `bricks` | offset brick generator | none | `bw` 128, `bh` 64, + colours |
 | `noise_random` | per-pixel hash noise | none | — |
 | `point_grid` | dot lattice generator | none | `spacing` 64, `dotR` 6, + colours |
-| `zone_plate` | `sin(r²)` Fresnel-ring test target | none (uses Centre) | `freq` 0.001, + colours |
-| `hex_grid` | hexagonal honeycomb tiling | none | `hexSize` 60, `lineW` 0.06, + colours |
-| `triangle_tiling` | triangular / rhombille op-art grid | none | `triSize` 60, `lineW` 0.08, + colours |
-| `wood_grain` | noise-warped tree rings (brown/tan default) | none (uses Centre) | `freq` 0.02, `turb` 4.0, + colours |
-| `marble` | turbulence-veined marble (stone default) | none | `freq` 0.05, `turb` 6.0, + colours |
-| `log_polar_spiral` | self-similar log spiral (grayscale) | none (uses Centre) | `freq` 8.0, `arms` 5.0, `twist` 0.0 (anim) |
-| `starfield` | procedural stars, per-cell hash (twinkles) | none | `cellSize` 40, `twinkle` (anim), `threshold` 0.92, `brightness` 1.0 |
+| `zone_plate` | `sin(r²)` Fresnel-ring test target | none (uses Centre) | `freq` 10, + colours |
+| `hex_grid` | hexagonal honeycomb tiling | none | `hexSize` 60, `lineW` 6, + colours |
+| `triangle_tiling` | triangular / rhombille op-art grid | none | `triSize` 60, `lineW` 8, + colours |
+| `wood_grain` | noise-warped tree rings (brown/tan default) | none (uses Centre) | `freq` 2, `turb` 4.0, + colours |
+| `marble` | turbulence-veined marble (stone default) | none | `freq` 5, `turb` 6.0, + colours |
+| `log_polar_spiral` | self-similar log spiral (grayscale) | none (uses Centre) | `freq` 8.0, `arms` 5.0, `twist` 0° |
+| `starfield` | procedural stars, per-cell hash (twinkles) | none | `cellSize` 40, `twinkle` (anim, 0→100), `threshold` 92, `brightness` 100 |
 | `truchet` | Truchet arc-tiles → connected maze/circuit weave | none (procedural) | `tile` 40, `lineW` 4.0, + colours |
-| `wave_interference` | Ripple-tank interference of two point sources (Centre + `srcX`) | none (uses Centre) | `srcX` 300, `phase` (anim), + colours |
+| `wave_interference` | Ripple-tank interference of two point sources (Centre + `srcX`) | none (uses Centre) | `srcX` 300, `phase` (anim, degrees), + colours |
 
 **Two colours** (all except `noise_random`, the grayscale `log_polar_spiral`, and `starfield`): the pattern
 blends colour **A** `aR/aG/aB`
 (default black, where the pattern = 0) to colour **B** `bR/bG/bB` (default white, where it
 = 1). Most defaults reproduce the original grayscale (set all three of a colour equal for a
 luminance-only result); the exceptions are `wood_grain` (brown/tan) and `marble` (pale-stone/dark-vein),
-which ship with thematic colour defaults. OutMatte still carries the raw 0..1 pattern mask. (Numeric
-fields step in tenths — use **Space + Drag** for finer colour values.)
+which ship with thematic colour defaults. OutMatte still carries the raw 0..1 pattern mask.
+(Colour channels are 0–100 per channel, so they click-drag comfortably.)
 
 ### `Uploaded to Logik-Portal/animated_generators/`
 Keyframed `t` variable drives motion — **scrub frames 1–100** to see it. `t` is animated
@@ -123,15 +132,15 @@ as a 2-key channel (frame 1 → 0, frame 100 → end); edit those keys to change
 
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
-| `wave_sine` | scrolling sine bands | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `wave_triangle` | scrolling triangle wave | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `wave_square` | scrolling square stripes | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `wave_sawtooth` | scrolling sawtooth ramp | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `pulse_rings` | rings expanding from Centre | none (uses Centre) | `wavelength` 100, `t` 0→2 (anim), + colours |
-| `spin_rays` | rays rotating around Centre | none (uses Centre) | `rays` 8, `t` 0→1 = one turn (anim), + colours |
-| `wave_bounce` | rectified-sine bounce wave | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `wave_blip` | narrow spike once per period | none | `wavelength` 200, `t` 0→2 (anim), + colours |
-| `wave_parabolic` | eased (squared) sawtooth ramp | none | `wavelength` 200, `t` 0→2 (anim), + colours |
+| `wave_sine` | scrolling sine bands | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `wave_triangle` | scrolling triangle wave | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `wave_square` | scrolling square stripes | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `wave_sawtooth` | scrolling sawtooth ramp | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `pulse_rings` | rings expanding from Centre | none (uses Centre) | `wavelength` 100, `t` 0→200 (anim), + colours |
+| `spin_rays` | rays rotating around Centre | none (uses Centre) | `rays` 8, `t` 0→100 = one turn (anim), + colours |
+| `wave_bounce` | rectified-sine bounce wave | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `wave_blip` | narrow spike once per period | none | `wavelength` 200, `t` 0→200 (anim), + colours |
+| `wave_parabolic` | eased (squared) sawtooth ramp | none | `wavelength` 200, `t` 0→200 (anim), + colours |
 
 Two colours work exactly as in `pattern_generators/`: `aR/aG/aB` → `bR/bG/bB` (default
 black→white). Defaults reproduce the original grayscale.
@@ -145,27 +154,27 @@ black→white). Defaults reproduce the original grayscale.
 
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
-| `despill_green` | green despill | Front 1 | `spill` 1.0 (0=off) |
-| `despill_blue` | blue despill | Front 1 | `spill` 1.0 (0=off) |
-| `saturation` | saturation grade | Front 1 | `sat` 1.0 |
+| `despill_green` | green despill | Front 1 | `spill` 100 (0=off) |
+| `despill_blue` | blue despill | Front 1 | `spill` 100 (0=off) |
+| `saturation` | saturation grade | Front 1 | `sat` 100 |
 | `voxelize` | posterize / quantize colour | Front 1 | `scale` 10.0 |
 | `exposure` | exposure in stops (×2^stops) | Front 1 | `stops` 0.0 |
-| `contrast` | contrast around a pivot | Front 1 | `contrast` 1.0, `pivot` 0.18 |
-| `lift_gamma_gain` | master tonal grade | Front 1 | `lift` 0.0, `gamma` 1.0, `gain` 1.0 |
-| `white_balance` | per-channel gain (cast removal) | Front 1 | `gainR/G/B` 1.0 |
+| `contrast` | contrast around a pivot | Front 1 | `contrast` 100, `pivot` 18 |
+| `lift_gamma_gain` | master tonal grade | Front 1 | `lift` 0, `gamma` 100, `gain` 100 |
+| `white_balance` | per-channel gain (cast removal) | Front 1 | `gainR/G/B` 100 |
 | `srgb_to_linear` | sRGB → linear decode (exact) | Front 1 | — |
 | `linear_to_srgb` | linear → sRGB encode (exact) | Front 1 | — |
-| `cosine_palette` | IQ cosine-palette scalar→colour mapper | Front 1 (any scalar) | `tScale` 1.0, `tOffset` 0.0 |
-| `lens_vignette` | physical cos⁴ lens vignette | Front 1 (uses Centre) | `falloff` 800, `amount` 1.0 |
+| `cosine_palette` | IQ cosine-palette scalar→colour mapper | Front 1 (any scalar) | `tScale` 100, `tOffset` 0 |
+| `lens_vignette` | physical cos⁴ lens vignette | Front 1 (uses Centre) | `falloff` 800, `amount` 100 |
 | `cineon_to_linear` | Kodak Cineon/DPX log → linear | Front 1 (Cineon log) | `blackPt` 95, `whitePt` 685, `gammaC` 0.6 |
 | `linear_to_cineon` | linear → Kodak Cineon/DPX log | Front 1 (scene-linear) | `blackPt` 95, `whitePt` 685, `gammaC` 0.6 |
 | `logc_to_linear` | ARRI LogC3 (EI 800) → linear | Front 1 (LogC) | — |
 | `linear_to_logc` | linear → ARRI LogC3 (EI 800) | Front 1 (scene-linear) | — |
 | `acescct_to_linear` | ACEScct → linear | Front 1 (ACEScct) | — |
 | `linear_to_acescct` | linear → ACEScct | Front 1 (scene-linear) | — |
-| `saturation_by_luma` | saturation varying by luma (shadows vs highlights) | Front 1 | `satLow` 1.0, `satHigh` 1.0, `loThr` 0.2, `hiThr` 0.8 |
-| `highlight_desaturate` | roll over-sat highlights toward white | Front 1 | `thr` 1.0, `soft` 1.0, `amount` 1.0 |
-| `hue_preserving_clip` | clamp to ceiling without hue twist | Front 1 | `ceiling` 1.0 |
+| `saturation_by_luma` | saturation varying by luma (shadows vs highlights) | Front 1 | `satLow` 100, `satHigh` 100, `loThr` 20, `hiThr` 80 |
+| `highlight_desaturate` | roll over-sat highlights toward white | Front 1 | `thr` 100, `soft` 100, `amount` 100 |
+| `hue_preserving_clip` | clamp to ceiling without hue twist | Front 1 | `ceiling` 100 |
 
 ### `Uploaded to Logik-Portal/3d_position_tools/`
 **In `WORK IN PROGRESS/` (loose at its root):** `box_matte`, `normal_renormalize`,
@@ -173,14 +182,14 @@ black→white). Defaults reproduce the original grayscale.
 
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
-| `pmatte_sphere` | 3D position matte | Front 1 = P-world pass | `cenR/cenG/cenB` 0, `prad` 1.0 |
-| `pmatte_rings` | 3D concentric rings | Front 1 = P-world pass | `cenR/cenG/cenB` 0, `ringScale` 10 |
-| `pmatte_rays` | 3D rays (X-Z plane) | Front 1 = P-world pass | `cenR/cenB` 0, `rays` 8 |
-| `box_matte` | axis-aligned cube matte | Front 1 = P-world pass | `cenR/cenG/cenB` 0, `boxSize` 1.0, `soft` 0.5 |
-| `normal_relight` | relight from a normal pass | Front 1 = normal pass | `lx` 0, `ly` 0, `lz` 1 |
+| `pmatte_sphere` | 3D position matte | Front 1 = P-world pass | `cenX/cenY/cenZ` 0, `prad` 500 |
+| `pmatte_rings` | 3D concentric rings | Front 1 = P-world pass | `cenX/cenY/cenZ` 0, `ringScale` 10 |
+| `pmatte_rays` | 3D rays (X-Z plane) | Front 1 = P-world pass | `cenX/cenZ` 0, `rays` 8 |
+| `box_matte` | axis-aligned cube matte | Front 1 = P-world pass | `cenR/cenG/cenB` 0, `boxSize` 100, `soft` 50 |
+| `normal_relight` | relight from a normal pass | Front 1 = normal pass | `lx` 0, `ly` 0, `lz` 100 |
 | `fresnel_facing` | rim/edge matte from a normal pass | Front 1 = normal pass (camera-space) | `power` 2.0 |
 | `normal_renormalize` | unit-length a normal pass + flip handedness | Front 1 = normal pass (−1..1) | `flipG` 0.0 |
-| `normal_to_facing` | facing/rim ratio from a view-space normal | Front 1 = view-space normal | `rim` 0.0, `falloff` 1.0 |
+| `normal_to_facing` | facing/rim ratio from a view-space normal | Front 1 = view-space normal | `rim` 0, `falloff` 100 |
 | `position_range_remap` | remap a P pass into 0..1 per-axis bbox | Front 1 = P pass | `minX/maxX/minY/maxY/minZ/maxZ` ±1 |
 
 ### `Uploaded to Logik-Portal/depth_tools/`
@@ -196,13 +205,13 @@ connected (it is — depth lives there).
 |------|-----|---------------|----------------------|
 | `depth_normalize` | remap raw depth to viewable 0..1 | Matte 1 = depth | `near` 0, `far` 1 |
 | `depth_matte` | isolate a depth band → matte | Matte 1 = depth | `zMin` 0.2, `zMax` 0.6, `soft` 0.05 |
-| `depth_fog` | blend beauty toward fog colour by distance | Front 1 = beauty, Matte 1 = depth | `near` 0, `far` 1, `fogR/G/B` 0.7/0.8/0.9 |
+| `depth_fog` | blend beauty toward fog colour by distance | Front 1 = beauty, Matte 1 = depth | `near` 0, `far` 1, `fogR/G/B` 70/80/90 |
 | `depth_fade` | fade colour + alpha to nothing by distance | Front 1 = beauty, Matte 1 = depth | `near` 0, `far` 1 |
 | `depth_mix` | composite Front 1 (near) over Front 2 (far) | Front 1 + Front 2 + Matte 1 = depth | `zThresh` 0.5, `soft` 0.05 |
 | `depth_dof_mask` | focus/defocus mask to drive a blur amount | Matte 1 = depth | `focus` 0.5, `range` 0.2 |
-| `depth_contours` | topographic iso-depth lines | Matte 1 = depth | `spacing` 0.1, `lineWidth` 0.05 |
+| `depth_contours` | topographic iso-depth lines | Matte 1 = depth | `spacing` 0.1, `lineWidth` 5 |
 | `depth_posterize` | quantize depth into flat bands | Matte 1 = depth | `steps` 8 |
-| `depth_grade` | gain ramps with distance (near→far) | Front 1 = beauty, Matte 1 = depth | `near` 0, `far` 1, `gainNear` 1.0, `gainFar` 0.3 |
+| `depth_grade` | gain ramps with distance (near→far) | Front 1 = beauty, Matte 1 = depth | `near` 0, `far` 1, `gainNear` 100, `gainFar` 30 |
 
 ### `Uploaded to Logik-Portal/aov_tools/`
 **In `WORK IN PROGRESS/` (loose at its root):** `id_isolate`. The rest are uploaded.
@@ -213,18 +222,18 @@ math keeps Front 1's alpha (`matte = m1`).
 
 | File | Use | Inputs needed | Variables (defaults) |
 |------|-----|---------------|----------------------|
-| `aov_add` | sum two passes with per-pass gain | Front 1 + Front 2 | `gainA` 1.0, `gainB` 1.0 |
-| `aov_grade_add` | tint/expose Front 2, add to Front 1 sum | Front 1 = sum, Front 2 = pass | `exposure` 1.0, `tintR/G/B` 1.0 |
-| `ao_multiply` | multiply beauty by AO pass | Front 1 = beauty, Matte 1 = AO | `amount` 1.0, `aoGamma` 1.0 |
+| `aov_add` | sum two passes with per-pass gain | Front 1 + Front 2 | `gainA` 100, `gainB` 100 |
+| `aov_grade_add` | tint/expose Front 2, add to Front 1 sum | Front 1 = sum, Front 2 = pass | `exposure` 100, `tintR/G/B` 100 |
+| `ao_multiply` | multiply beauty by AO pass | Front 1 = beauty, Matte 1 = AO | `amount` 100, `aoGamma` 100 |
 | `albedo_divide` | beauty ÷ albedo → lighting | Front 1 = beauty, Front 2 = albedo | — |
 | `albedo_multiply` | albedo × lighting → beauty (relight) | Front 1 = albedo, Front 2 = lighting | — |
 | `aov_clamp_negative` | remove sub-zero pixels | Front 1 | — |
-| `screen_merge` | screen a glow/bloom pass onto Front 1 | Front 1 + Front 2 | `gain` 1.0 |
-| `id_isolate` | grade only the region picked by an ID/mask | Front 1 = beauty, Matte 1 = mask | `gain` 1.0, `tintR/G/B` 1.0 |
-| `crypto_pick_2rank` | Cryptomatte ID → matte (2 ranks) | Front 1 + Matte 1 (one crypto layer) | `id` 0.0, `tol` 0.00001 |
-| `crypto_pick_4rank` | Cryptomatte ID → matte (4 ranks, cleaner AA) | Front 1 + Matte 1 + Front 2 + Matte 2 | `id` 0.0, `tol` 0.00001 |
-| `motion_vector_visualize` | MV pass → hue=direction, value=speed | Front 1 = motion-vector pass | `gain` 1.0 |
-| `motion_vector_normalize` | rescale MV pass (px ↔ normalized ↔ packed) | Front 1 = motion-vector pass | `scale` 1.0, `pack` 0.0 |
+| `screen_merge` | screen a glow/bloom pass onto Front 1 | Front 1 + Front 2 | `gain` 100 |
+| `id_isolate` | grade only the region picked by an ID/mask | Front 1 = beauty, Matte 1 = mask | `gain` 100, `tintR/G/B` 100 |
+| `crypto_pick_2rank` | Cryptomatte ID → matte (2 ranks) | Front 1 + Matte 1 (one crypto layer) | `idByte1-4` 0 (the id hash's hex pairs, in decimal), `tol` 0.00001 |
+| `crypto_pick_4rank` | Cryptomatte ID → matte (4 ranks, cleaner AA) | Front 1 + Matte 1 + Front 2 + Matte 2 | `idByte1-4` 0, `tol` 0.00001 |
+| `motion_vector_visualize` | MV pass → hue=direction, value=speed | Front 1 = motion-vector pass | `gain` 100 |
+| `motion_vector_normalize` | rescale MV pass (px ↔ normalized ↔ packed) | Front 1 = motion-vector pass | `scale` 100, `pack` 0.0 |
 
 #### Cryptomatte pickers — setup & caveats
 These are *helpers*, not a full Cryptomatte node. A crypto **layer** is RGBA =
@@ -260,10 +269,10 @@ adds `squeeze`).
 
 | File | Use | Inputs needed | Variables (defaults) |
 |------|-----|---------------|----------------------|
-| `lens_distort` | add radial barrel/pincushion | none (→ STMap) | `k1` 0.1, `k2` 0.0 |
-| `lens_undistort` | remove radial distortion (approx. inverse) | none (→ STMap) | `k1` 0.1, `k2` 0.0 |
-| `anamorphic_unsqueeze` | horizontal unsqueeze | none (→ STMap) | `squeeze` 2.0 |
-| `uv_transform` | zoom/pan a source | none (→ STMap) | `zoom` 1.0, `panX/panY` 0.0 |
+| `lens_distort` | add radial barrel/pincushion | none (→ STMap) | `k1` 10, `k2` 0 |
+| `lens_undistort` | remove radial distortion (approx. inverse) | none (→ STMap) | `k1` 10, `k2` 0 |
+| `anamorphic_unsqueeze` | horizontal unsqueeze | none (→ STMap) | `squeeze` 200 |
+| `uv_transform` | zoom/pan a source | none (→ STMap) | `zoom` 100, `panX/panY` 0 |
 
 ### `noise/` (split across `Uploaded to Logik-Portal/` and `WORK IN PROGRESS/`)
 **Uploaded:** the four `voronoi*` setups. **In `WORK IN PROGRESS/noise/`:** `noise_cells`,
@@ -276,12 +285,12 @@ drift/evolve** the noise over time (they're no longer fixed frames).
 | File | Use | Inputs needed | Variables (defaults) |
 |------|-----|---------------|----------------------|
 | `noise_cells` | flat random per cell | none | `cellSize` 64, `seed` 0 |
-| `noise_value` | smooth value noise | none | `scale` 80, `seed` 0, `gain` 1.0 |
-| `noise_fbm` | 3-octave fractal noise (clouds) | none | `scale` 80, `seed` 0, `lacunarity` 2.0, `persistence` 0.5 |
-| `voronoi` | cellular / nearest-point distance | none | `scale` 80, `seed` 0, `jitter` 1.0 |
-| `voronoi_edges` | cell-wall crack network (F2−F1) | none | `scale` 80, `seed` 0, `jitter` 1.0, `edgeW` 0.08 |
-| `voronoi_manhattan` | diamond/blocky cells (taxicab metric) | none | `scale` 80, `seed` 0, `jitter` 1.0 |
-| `voronoi_chebyshev` | square cells (chessboard metric) | none | `scale` 80, `seed` 0, `jitter` 1.0 |
+| `noise_value` | smooth value noise | none | `scale` 80, `seed` 0, `gain` 100 |
+| `noise_fbm` | 3-octave fractal noise (clouds) | none | `scale` 80, `seed` 0, `lacunarity` 2.0, `persistence` 50 |
+| `voronoi` | cellular / nearest-point distance | none | `scale` 80, `seed` 0, `jitter` 100 |
+| `voronoi_edges` | cell-wall crack network (F2−F1) | none | `scale` 80, `seed` 0, `jitter` 100, `edgeW` 8 |
+| `voronoi_manhattan` | diamond/blocky cells (taxicab metric) | none | `scale` 80, `seed` 0, `jitter` 100 |
+| `voronoi_chebyshev` | square cells (chessboard metric) | none | `scale` 80, `seed` 0, `jitter` 100 |
 
 ### `Uploaded to Logik-Portal/shapes/` (was `sdf_shapes/`)
 All uploaded; `sdf_lattice` now lives in `Uploaded to Logik-Portal/pattern_generator/`.
@@ -298,9 +307,9 @@ to the **image middle** (PR245); use **Show Icon** to drag it elsewhere.
 | `sdf_polygon` | regular n-gon | none (uses Centre) | `radius` 200, `sides` 6, `rot` 0, `hollow` 0, `soft` 2 |
 | `sdf_lattice` | tiled rounded-square lattice (perforation) | none | `spacing` 80, `boxSize` 22, `corner` 8, `soft` 2 |
 | `smin_metaballs` | 3 hand-placed blobs welded with smooth-min | none (uses Centre) | `c1x..c3y` offsets, `radius` 120, `k` 90 |
-| `metaball_ring` | 6 blobs on a ring, smooth-min welded (rotate via `spin`) | none (uses Centre) | `ringRadius` 200, `blobRadius` 90, `k` 80, `spin` (anim) |
+| `metaball_ring` | 6 blobs on a ring, smooth-min welded (rotate via `spin`) | none (uses Centre) | `ringRadius` 200, `blobRadius` 90, `k` 80, `spin` (anim, degrees) |
 
-`hollow` (box / rounded box / polygon): 0 = solid, increase toward 1 to cut out the middle
+`hollow` (box / rounded box / polygon): 0 = solid, increase toward 100 to cut out the middle
 (outer edge stays fixed). `sdf_circle` → use `sdf_ring` for the hollow version.
 
 ### `hsv_color/` (split across `Uploaded to Logik-Portal/` and `WORK IN PROGRESS/`)
@@ -314,14 +323,14 @@ renamed `hsv_color_replace`** for the Portal upload.
 |------|-----|---------------|----------------------|
 | `rgb_to_hsv` | RGB → HSV (H,S,V on R,G,B) | Front 1 | — |
 | `hsv_to_rgb` | HSV → RGB | Front 1 = HSV | — |
-| `hsv_grade` | hue/sat/value grade on HSV data (mid-sandwich) | Front 1 = HSV (from `rgb_to_hsv`) | `hueShift` 0.0, `satGain` 1.0, `satGamma` 1.0, `valGain` 1.0, `valGamma` 1.0 |
-| `hue_rotate` | luma-preserving hue shift | Front 1 | `hue` 0.0 |
-| `chroma_key` | matte by hue + min saturation | Front 1 | `keyHue` 0.33, `tol` 0.05, `soft` 0.05, `satMin` 0.15 |
-| `hsv_color_replace` | recolour one hue range | Front 1 | `srcHue` 0.33, `dstHue` 0.0, `tol` 0.06, `soft` 0.05 |
-| `vibrance` | smart saturation (protects vivid + skin) | Front 1 | `vibrance` 0.0, `saturation` 1.0, `skinProtect` 0.0 |
-| `hsl_targeted` | dHue/dSat/dVal inside one hue band | Front 1 | `centerHue` 0.33, `bandWidth` 0.08, `soft` 0.05, `dHue` 0.0, `dSat` 0.0, `dVal` 0.0 |
-| `split_tone` | tint shadows vs highlights by luma | Front 1 | `shadowHue` 0.58, `highHue` 0.08, `shadowAmt` 0.1, `highAmt` 0.1, `balance` 0.0 |
-| `sat_matte` | matte from a saturation window | Front 1 | `satLow` 0.15, `satHigh` 1.0, `soft` 0.05, `valMin` 0.0 |
+| `hsv_grade` | hue/sat/value grade on HSV data (mid-sandwich) | Front 1 = HSV (from `rgb_to_hsv`) | `hueShift` 0, `satGain` 100, `satGamma` 100, `valGain` 100, `valGamma` 100 |
+| `hue_rotate` | luma-preserving hue shift | Front 1 | `hue` 0 |
+| `chroma_key` | matte by hue + min saturation | Front 1 | `keyHue` 118.8°, `tol` 18°, `soft` 18°, `satMin` 15 |
+| `hsv_color_replace` | recolour one hue range | Front 1 | `srcHue` 118.8°, `dstHue` 0, `tol` 21.6°, `soft` 18° |
+| `vibrance` | smart saturation (protects vivid + skin) | Front 1 | `vibrance` 0, `saturation` 100, `skinProtect` 0 |
+| `hsl_targeted` | dHue/dSat/dVal inside one hue band | Front 1 | `centerHue` 118.8°, `bandWidth` 28.8°, `soft` 18°, `dHue` 0, `dSat` 0, `dVal` 0 |
+| `split_tone` | tint shadows vs highlights by luma | Front 1 | `shadowHue` 208.8°, `highHue` 28.8°, `shadowAmt` 10, `highAmt` 10, `balance` 0 |
+| `sat_matte` | matte from a saturation window | Front 1 | `satLow` 15, `satHigh` 100, `soft` 5, `valMin` 0 |
 
 ### `WORK IN PROGRESS/matte_combine/`
 All 11 held back from the Portal. The set-ops need BOTH matte inputs wired (with only Matte 1, `matte_and` reads black and the rest pass through) — each `.md` has a Quick test showing this.
@@ -335,17 +344,17 @@ All 11 held back from the Portal. The set-ops need BOTH matte inputs wired (with
 | `matte_subtract` | `m1 − m2` (clamped) | Matte 1 + Matte 2 | — |
 | `matte_xor` | non-overlap only | Matte 1 + Matte 2 | — |
 | `matte_invert` | `1 − m1` | Matte 1 | — |
-| `matte_grade` | lift / gamma / gain on matte | Matte 1 | `lift` 0.0, `gamma` 1.0, `gain` 1.0 |
-| `holdout_matte` | A held out by B (`m1 − m1·m2`) | Matte 1 + Matte 2 | `amount` 1.0 |
-| `matte_screen_multiply` | soft screen/multiply combine | Matte 1 + Matte 2 | `mode` 1.0 (1=screen, 0=multiply) |
-| `matte_falloff_ramp` | feather a matte by remapping (no blur) | Matte 1 | `lo` 0.0, `hi` 1.0, `gamma` 1.0 |
+| `matte_grade` | lift / gamma / gain on matte | Matte 1 | `lift` 0, `gamma` 100, `gain` 100 |
+| `holdout_matte` | A held out by B (`m1 − m1·m2`) | Matte 1 + Matte 2 | `amount` 100 |
+| `matte_screen_multiply` | soft screen/multiply combine | Matte 1 + Matte 2 | `mode` 100 (100=screen, 0=multiply) |
+| `matte_falloff_ramp` | feather a matte by remapping (no blur) | Matte 1 | `lo` 0, `hi` 100, `gamma` 100 |
 
 ### `Uploaded to Logik-Portal/utility/`
 | File | Nuke origin | Inputs needed | Variables (defaults) |
 |------|-------------|---------------|----------------------|
 | `stmap` | ST/UV map `(x+0.5)/width` | none (generator) | — |
 | `nan_cleanup` | NaN/Inf pixel fix | Front 1 (opt. Front 2) | — |
-| `uv_test_chart` | UV/lens calibration chart (ramp + grid + crosshair) | none (generator) | `gridN` 10, `lineW` 0.002 |
+| `uv_test_chart` | UV/lens calibration chart (ramp + grid + crosshair) | none (generator) | `gridN` 10, `lineW` 2 |
 
 ## Unconventional / experimental setups
 The categories below push Pixel Expression past the usual Nuke-derived toolkit: per-pixel **fractals**, **map-generators** that feed a downstream node, painted **control surfaces**, **stylization**, analytic **optics/physics**, and in-comp **diagnostics**. Everything here that sits in `Uploaded to Logik-Portal/` is **verified to work in Flame 2027.1** and on the Logik Portal (2026-07-22); the folder names changed in the upload — `fractals` (+ `radar_sweep` + `digital_counter`) → `just_for_fun/`, `control_surfaces` → `experimental/`, `stylization` → `stylize/`, and `optics_physics` was dissolved (only `thin_film` remains under that name, in `WORK IN PROGRESS/`).
@@ -357,25 +366,25 @@ deep-zoom) — plus `radar_sweep` (ex-`optics_physics/`) and `digital_counter`
 
 | File | What it does | Inputs needed | Variables (defaults) |
 |------|--------------|---------------|----------------------|
-| `burning_ship` | Burning Ship fractal (abs-folded squaring) | none | `zoom` (400.0), `cRe` (0.0), `cIm` (0.0), `gain` (1.0), `gamma` (1.0) |
-| `julia` | Escape-time Julia set | none | `zoom` (400.0), `cRe` (-0.8), `cIm` (0.156), `gain` (1.0), `gamma` (1.0) |
-| `mandelbrot` | Escape-time Mandelbrot set | none | `zoom` (400.0), `cRe` (0.0), `cIm` (0.0), `gain` (1.0), `gamma` (1.0) |
-| `radar_sweep` | Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings | none (uses Centre) | `sweep` (animated), `decay` (3.0), `ringFreq` (0.02), `glowR` (0.1), `glowG` (1.0), `glowB` (0.3) |
-| `digital_counter` | Burns one SDF 7-segment digit (value `digit` 0..9) into the frame at Centre — no text node | none (generator; composite over your plate) | `digit` (0.0), `digScale` (150), `thick` (0.1), `hw` (0.42), `hh` (0.42), `lit` (1.0) |
+| `burning_ship` | Burning Ship fractal (abs-folded squaring) | none | `zoom` (400.0), `cRe` (0), `cIm` (0), `gain` (100), `gamma` (100) |
+| `julia` | Escape-time Julia set | none | `zoom` (400.0), `cRe` (-80), `cIm` (15.6), `gain` (100), `gamma` (100) |
+| `mandelbrot` | Escape-time Mandelbrot set | none | `zoom` (400.0), `cRe` (0), `cIm` (0), `gain` (100), `gamma` (100) |
+| `radar_sweep` | Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings | none (uses Centre) | `sweep` (animated, degrees), `decay` (3.0), `ringFreq` (2), `glowR` (10), `glowG` (100), `glowB` (30) |
+| `digital_counter` | Burns one SDF 7-segment digit (value `digit` 0..9) into the frame at Centre — no text node | none (generator; composite over your plate) | `digit` (0.0), `digScale` (150), `thick` (10), `hw` (42), `hh` (42), `lit` (100) |
 
 ### `Uploaded to Logik-Portal/stmap_generators/`
 Each OUTPUTS a map for a **downstream node** (STMap, or a variable-blur/Defocus for `coc_from_depth`/`thin_lens_coc`) — see each `.md` Notes. The folder also gained `uv_transform` and `anamorphic_unsqueeze` (rows in the `uv_distortion` section above).
 
 | File | What it does | Inputs needed | Variables (defaults) |
 |------|--------------|---------------|----------------------|
-| `chromatic_aberration_map` | Radial per-channel ST map (red channel's UV) + blue = offset magnitude | none (generator → STMap) | `amount` (0.02) |
-| `coc_from_depth` | Per-pixel circle-of-confusion radius (0..1) from depth on Matte 1 | Matte 1 (depth) | `focusDepth` (5.0), `focusRange` (5.0), `maxBlur` (1.0) |
-| `thin_lens_coc` | **Physical** thin-lens CoC from depth (asymmetric near/far, far ceiling) → Defocus | Matte 1 (depth) | `focalLen` (0.05), `fStop` (2.8), `focusDist` (5.0), `blurScale` (1000.0), `maxBlur` (1.0) |
-| `glitch_block_map` | Block-shuffle ST map | none (generator → STMap) | `blockSize` (64.0), `corruption` (0.0), `seed` (0.0) |
-| `heat_haze_map` | fbm-driven UV-offset ST map | none (generator → STMap) | `scale` (120.0), `seed` (0.0), `lacunarity` (2.0), `persistence` (0.5), `amp` (0.03) |
-| `kaleidoscope_map` | Mirror-folds angular space into `segments` wedges around Centre | none (generator → STMap) | `segments` (6.0), `rot` (0.0) |
-| `lens_distort_map` | Radial barrel/pincushion ST map (`k1`,`k2`) with anamorphic `squeeze` around Centre. | none (generator → STMap) | `k1` (0.1), `k2` (0.0), `squeeze` (1.0) |
-| `polar_to_cartesian` | Polar/rectangular ST map around Centre | none (generator → STMap) | `twist` (0.0), `zoom` (1.0) |
+| `chromatic_aberration_map` | Radial per-channel ST map (red channel's UV) + blue = offset magnitude | none (generator → STMap) | `amount` (2) |
+| `coc_from_depth` | Per-pixel circle-of-confusion radius (0..1) from depth on Matte 1 | Matte 1 (depth) | `focusDepth` (5.0), `focusRange` (5.0), `maxBlur` (100) |
+| `thin_lens_coc` | **Physical** thin-lens CoC from depth (asymmetric near/far, far ceiling) → Defocus | Matte 1 (depth) | `focalLen` (0.05), `fStop` (2.8), `focusDist` (5.0), `blurScale` (1000.0), `maxBlur` (100) |
+| `glitch_block_map` | Block-shuffle ST map | none (generator → STMap) | `blockSize` (64.0), `corruption` (0), `seed` (0.0) |
+| `heat_haze_map` | fbm-driven UV-offset ST map | none (generator → STMap) | `scale` (120.0), `seed` (0.0), `lacunarity` (2.0), `persistence` (50), `amp` (3) |
+| `kaleidoscope_map` | Mirror-folds angular space into `segments` wedges around Centre | none (generator → STMap) | `segments` (6.0), `rot` (0) |
+| `lens_distort_map` | Radial barrel/pincushion ST map (`k1`,`k2`) with anamorphic `squeeze` around Centre. | none (generator → STMap) | `k1` (10), `k2` (0), `squeeze` (100) |
+| `polar_to_cartesian` | Polar/rectangular ST map around Centre | none (generator → STMap) | `twist` (0), `zoom` (100) |
 
 ### `Uploaded to Logik-Portal/experimental/` (was `control_surfaces/`)
 Front 2 / Matte 2 as a painted control surface; plus the two-outputs-at-once trick.
@@ -384,8 +393,8 @@ Front 2 / Matte 2 as a painted control surface; plus the two-outputs-at-once tri
 |------|--------------|---------------|----------------------|
 | `channel_pack` | Packs FOUR single-channel signals (RGB on Result + ch4 on OutMatte) | Matte 1 + Matte 2 + Front 1 + Front 2 | — |
 | `channel_unpack` | Passes the packed RGB through and routes one of the four to the Matte | Front 1 (packed RGB) + Matte 1 (ferried ch4) | `pick` (0; 0–3 = r/g/b/m1) |
-| `dual_output_depth` | ONE node, TWO products | Front 1 (beauty) + Matte 1 (depth) | `near` (0.0), `far` (1.0), `strength` (1.0), `tintR` (0.6), `tintG` (0.8), `tintB` (1.4) |
-| `painted_grade` | Grades Front 1 using a PAINTED Front 2 control map | Front 1 (image) + Front 2 (control map); Matte 1 optional (passes through) | `expRange` (2.0), `hueRange` (1.0), `satRange` (1.0) |
+| `dual_output_depth` | ONE node, TWO products | Front 1 (beauty) + Matte 1 (depth) | `near` (0.0), `far` (1.0), `strength` (100), `tintR` (60), `tintG` (80), `tintB` (140) |
+| `painted_grade` | Grades Front 1 using a PAINTED Front 2 control map | Front 1 (image) + Front 2 (control map); Matte 1 optional (passes through) | `expRange` (200), `hueRange` (100), `satRange` (100) |
 
 ### `Uploaded to Logik-Portal/stylize/` (was `stylization/`)
 Per-pixel looks on Front 1 (no neighbour gather). `digital_counter` moved to
@@ -394,9 +403,9 @@ Per-pixel looks on Front 1 (no neighbour gather). `digital_counter` moved to
 | File | What it does | Inputs needed | Variables (defaults) |
 |------|--------------|---------------|----------------------|
 | `bayer_dither` | Ordered 4x4 Bayer dithering | Front 1 | `levels` (5.0), + colours |
-| `crosshatch` | Pen crosshatch | Front 1 | `spacing` (8), `lineW` (0.5), + colours |
-| `crt` | CRT/VHS look | Front 1 (+ Matte 1 to pass alpha) | `scanDepth` (0.3), `maskDepth` (0.3), `vignette` (0.4), `scanFreq` (1.5), `scale` (3.0), `roll` (animated) |
-| `halftone` | Newspaper halftone | Front 1 | `cell` (12), `angle` (0.4), + colours |
+| `crosshatch` | Pen crosshatch | Front 1 | `spacing` (8), `lineW` (50), + colours |
+| `crt` | CRT/VHS look | Front 1 (+ Matte 1 to pass alpha) | `scanDepth` (30), `maskDepth` (30), `vignette` (40), `scanFreq` (150), `scale` (3.0), `roll` (animated, 0→100) |
+| `halftone` | Newspaper halftone | Front 1 | `cell` (12), `angle` (22.9°), + colours |
 | `palette_quantize` | Snaps Front 1 to `levels` tonal steps and tints the result between two palette anchor colours (default 4-tone | Front 1 | `levels` (4.0), + colours |
 
 ### `optics_physics/` (folder dissolved)
@@ -406,22 +415,22 @@ Analytic physics/optics generators; animate the keyframed var noted in each `.md
 
 | File | What it does | Inputs needed | Variables (defaults) |
 |------|--------------|---------------|----------------------|
-| `moire` | Beat pattern of two near-identical line gratings (`freqA` vs `freqB`) — an intentional moiré. | none | `freqA` (0.08), `freqB` (0.085), + colours |
-| `thin_film` | Thin-film interference iridescence | none (uses Centre) | `thickness` (1.0), `scale` (0.004), `shift` (animated) |
+| `moire` | Beat pattern of two near-identical line gratings (`freqA` vs `freqB`) — an intentional moiré. | none | `freqA` (8), `freqB` (8.5), + colours |
+| `thin_film` | Thin-film interference iridescence | none (uses Centre) | `thickness` (100), `scale` (40), `shift` (animated, 0→100) |
 
 ### `Uploaded to Logik-Portal/diagnostics/`
 In-comp inspection tools on Front 1.
 
 | File | What it does | Inputs needed | Variables (defaults) |
 |------|--------------|---------------|----------------------|
-| `color_blindness` | Simulates colour-vision deficiency on Front 1 (Machado 2009 severity-1.0 matrix) | Front 1 (+ Matte 1 to pass alpha) | `type` (0), `amount` (1.0) |
-| `exposure_zebra` | Overlays animated diagonal stripes on clipped pixels | Front 1 (+ Matte 1 to render OutMatte) | `hi` (1.0), `lo` (0.0), `freq` (0.15), `phase` (0.0) |
-| `gamut_clip` | Flags illegal pixels | Front 1 (+ Matte 1 to render OutMatte) | `ceiling` (1.0), `tint` (1.0) |
+| `color_blindness` | Simulates colour-vision deficiency on Front 1 (Machado 2009 severity-1.0 matrix) | Front 1 (+ Matte 1 to pass alpha) | `type` (0), `amount` (100) |
+| `exposure_zebra` | Overlays animated diagonal stripes on clipped pixels | Front 1 (+ Matte 1 to render OutMatte) | `hi` (100), `lo` (0), `freq` (15), `phase` (0) |
+| `gamut_clip` | Flags illegal pixels | Front 1 (+ Matte 1 to render OutMatte) | `ceiling` (100), `tint` (100) |
 | `false_color_exposure` | ARRI/RED-style exposure false-colour (luma → stop bands) | Front 1 | `exposure` (0.0) |
-| `contour_lines` | Topographic iso-lines from Front 1 luminance, over the plate | Front 1 (wire depth/height to band it) | `levels` (10.0), `w` (0.2), `lineVal` (1.0) |
+| `contour_lines` | Topographic iso-lines from Front 1 luminance, over the plate | Front 1 (wire depth/height to band it) | `levels` (10.0), `w` (20), `lineVal` (100) |
 | `st_uv_map_inspector` | Inspector for an ST/UV map (checker + out-of-0..1 tint) | Front 1 (an ST/UV map) | `checkN` (20.0) |
-| `negative_pixel_highlighter` | Flags any-channel-negative pixels green (finds, vs `aov_clamp_negative` fixes) | Front 1 | `eps` (0.0), `tint` (1.0) |
-| `clip_highlighter` | Solid over-`ceiling` (red) / under-`floorVal` (blue) clip markers | Front 1 | `ceiling` (1.0), `floorVal` (0.0), `tint` (1.0) |
+| `negative_pixel_highlighter` | Flags any-channel-negative pixels green (finds, vs `aov_clamp_negative` fixes) | Front 1 | `eps` (0), `tint` (100) |
+| `clip_highlighter` | Solid over-`ceiling` (red) / under-`floorVal` (blue) clip markers | Front 1 | `ceiling` (100), `floorVal` (0), `tint` (100) |
 | `zone_system_posterize` | Quantise luma into N greyscale exposure zones | Front 1 | `zones` (11.0) |
 
 ## Colour management
@@ -443,19 +452,17 @@ setup's `.md` has an **Expects:** line; the buckets:
 
 If you work in **log or Rec.709/sRGB**, the scene-linear tools are wrong as-is: convert to
 linear before them and back after (transform nodes, or the sRGB setups), and use a contrast
-pivot ~0.5 instead of 0.18.
+pivot ~50 instead of 18.
 
 ## Notes
 - **Centre-based setups** (`radial_ramp`, `rings`, `rays`, `pulse_rings`, `spin_rays`)
   use `centre.x` / `centre.y`. Setups load with Centre at its default — the **image
   middle** since PR245 — and **no keyframe**; turn on **Show Icon** and drag the
   on-screen manipulator to reposition the effect.
-- **`rings`/small values**: `freq` lives in the 0–1 range — use **Space + Drag** for
-  hundredths, or it'll jump in tenths.
 - **`nan_cleanup`**: replaces bad pixels with `0.0`. To patch from a clean plate
   instead, connect it to Front 2 and change `0.0` → `r2`/`g2`/`b2` per channel.
 - **`pmatte_sphere`**: outputs the matte on both Result and OutMatte. Adjust
-  `cenR/cenG/cenB` to the world-space point and `prad` to size.
+  `cenX/cenY/cenZ` to the world-space point and `prad` to size.
 - **Static values carry no keyframes** (Centre and static variables load as plain
   constants, Size 0); only the animated generators' `t` has keyframes. **Unused slots**
   (of the 8 variables / 4 formulas) are emitted empty (empties clear correctly on load).
@@ -478,6 +485,6 @@ pivot ~0.5 instead of 0.18.
 ## Testing `pmatte_sphere`
 A P-matte needs a position pass where RGB encode 3D coordinates. To sanity-check it
 without a render: feed the **`stmap`** node into its **Front 1** (so r=0..1 across X,
-g=0..1 up Y, b=0), then set `cenR` 0.5, `cenG` 0.5, `cenB` 0, `prad` 0.5 — you should
-get a soft disc centred in frame. With a real P-world pass, set `cenR/cenG/cenB` to the
+g=0..1 up Y, b=0), then set `cenX` 0.5, `cenY` 0.5, `cenZ` 0, `prad` 0.5 — you should
+get a soft disc centred in frame. With a real P-world pass, set `cenX/cenY/cenZ` to the
 world point you want to isolate and `prad` to the sphere radius in world units.

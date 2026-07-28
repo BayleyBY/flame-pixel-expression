@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `gridN` (10.0), `lineW` (0.002)
+**Variables:** `gridN` (10.0), `lineW` (2, ÷1000)
+
+_**÷N** = UI value divided by N internally._
 
 ## Notes
 
@@ -18,7 +20,7 @@ stretch/squash, and the centre crosshair marks the optical centre.
 
 ### Controls
 - `gridN` — grid cells across the frame.
-- `lineW` — crosshair thickness (in normalised units).
+- `lineW` — crosshair thickness, in 1/1000ths of the frame (default 2).
 
 ### Workflow
 1. Load `uv_test_chart` as a generator.

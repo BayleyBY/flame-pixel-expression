@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `freq` (0.02), `turb` (4.0), `aR` (0.25), `aG` (0.13), `aB` (0.05), `bR` (0.55), `bG` (0.35), `bB` (0.18)
+**Variables:** `freq` (2 %), `turb` (4.0), `aR` (25 %), `aG` (13 %), `aB` (5 %), `bR` (55 %), `bG` (35 %), `bB` (18 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

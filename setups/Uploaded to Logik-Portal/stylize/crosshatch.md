@@ -8,7 +8,9 @@
 
 **Expects:** display-referred / working image (luma-driven look)
 
-**Variables:** `spacing` (8), `lineW` (0.5), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `spacing` (8), `lineW` (50 %), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -26,7 +28,7 @@ pixels are crossed by progressively more hatching.
 
 ### Controls
 - `spacing` — pixels between hatch lines. Smaller = finer, denser pen.
-- `lineW` — 0..1 line weight / softness (how fat each stroke is relative to the gap).
+- `lineW` — 0–100 line weight / softness (how fat each stroke is relative to the gap).
 - `aR..bB` — ink and paper colours (default black ink on white paper).
 
 ### Notes

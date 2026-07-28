@@ -8,7 +8,9 @@
 
 **Expects:** raw / data (no colour management)
 
-**Variables:** `gain` (1.0)
+**Variables:** `gain` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** motion-vector pass (Front 1) → **this node**

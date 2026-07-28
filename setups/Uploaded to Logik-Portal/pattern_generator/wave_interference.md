@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `srcX` (300.0), `phase` (animated), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `srcX` (300.0), `phase` (animated°), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Notes
 
@@ -27,7 +29,7 @@ meets a trough).
 ### Practical notes
 - `srcX` = horizontal separation of the second source (set to 0 to collapse onto a single source
   = plain concentric rings; widen for a finer interference lattice).
-- **`phase` is the keyframed clock** (0 → 4π over frames 1–100 = two full ripple cycles) — scrub
+- **`phase` is the keyframed clock** (0 → 720° over frames 1–100 = two full ripple cycles) — scrub
   to make the wavefronts travel outward.
 - Two colours `aR/aG/aB`→`bR/bG/bB` (default black→white); raw field on OutMatte. Uses: caustic
   refs, energy fields, sonar interference.

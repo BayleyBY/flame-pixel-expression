@@ -1,6 +1,6 @@
 # zone_plate
 
-**What it does:** `sin(r²)` Fresnel-ring test target around Centre (rings densen outward); `freq` is tiny because r² is large. Two-colour; matte = pattern.
+**What it does:** `sin(r²)` Fresnel-ring test target around Centre (rings densen outward); `freq` sets ring density. Two-colour; matte = pattern.
 
 **Use case:** Resolution/aliasing test chart, moiré reference, op-art texture.
 
@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `freq` (0.001), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `freq` (10, ÷10000), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **÷N** = UI value divided by N internally._
 
 ## Notes
 
@@ -21,7 +23,7 @@ radius, sweeping through the whole frequency range in one image. That's what mak
 sampling/aliasing artefacts (and beat into moiré against other grids or a screen).
 
 ### Controls
-- `freq` — ring density. **Tiny** by design (default 0.001) because `r²` is large; nudge with
-  Space+Drag.
+- `freq` — ring density (default 10; small moves change the pattern a lot because `r²` is
+  large).
 - Centred on the node **Centre**; two-colour A→B like the other pattern generators, `matte` =
   raw pattern.

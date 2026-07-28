@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear
 
-**Variables:** `gainA` (1.0), `gainB` (1.0)
+**Variables:** `gainA` (100 %), `gainB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** pass A (Front 1) + pass B (Front 2) → **this node**

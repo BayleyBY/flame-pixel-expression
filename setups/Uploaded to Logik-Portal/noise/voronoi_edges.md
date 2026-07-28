@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `scale` (80), `seed` (0.0), `jitter` (1.0), `edgeW` (0.08)
+**Variables:** `scale` (80), `seed` (0.0), `jitter` (100 %), `edgeW` (8 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -24,5 +26,5 @@ the same 9 distances but with whichever one equals F1 **pushed up by 1000** (`d 
 expression blow-up. (Verified correct over 100k random cases.)
 
 ### Controls
-`scale` cell size, `seed` pattern (keyframe to drift), `jitter` 0=regular grid…1=random points,
+`scale` cell size, `seed` pattern (keyframe to drift), `jitter` 0=regular grid…100=random points,
 `edgeW` crack thickness. Grayscale (RGB + Matte), like `voronoi`.

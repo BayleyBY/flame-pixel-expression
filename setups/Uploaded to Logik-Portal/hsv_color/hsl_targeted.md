@@ -8,7 +8,9 @@
 
 **Expects:** your working/display space (hue-based)
 
-**Variables:** `centerHue` (0.33), `bandWidth` (0.08), `soft` (0.05), `dHue` (0.0), `dSat` (0.0), `dVal` (0.0)
+**Variables:** `centerHue` (118.8°), `bandWidth` (28.8°), `soft` (18°), `dHue` (0°), `dSat` (0 %), `dVal` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Notes
 
@@ -21,7 +23,7 @@ panel** behaviour, or a Flame **secondary**, as one expression node you can keyf
 1. **Select** a soft slice of the colour wheel — a band centred on `centerHue`,
    `bandWidth` wide, with `soft` feathering the edges. Inside the band the weight is ~1,
    outside it is 0, and the `soft` zone ramps between them (so the grade blends instead of
-   hard-clipping). The band **wraps around the wheel**, so a `centerHue` near 0.0 catches
+   hard-clipping). The band **wraps around the wheel**, so a `centerHue` near 0° catches
    reds on both sides of the seam.
 2. **Grade** the selected pixels along three independent axes:
    - `dHue` — rotate the hue (luma-preserving, like `hue_rotate`, so it won't change
@@ -38,20 +40,20 @@ tangled three-channel inequality. In hue space it's just *a position on the whee
 width*. That's the whole reason this lives in `hsv_color/`.
 
 ### Hue reference
-`centerHue` is 0..1 around the wheel: **red 0.0, orange ~0.07, yellow ~0.15, green 0.33,
-cyan 0.5, blue 0.66, magenta 0.83.**
+`centerHue` is in degrees around the wheel: **red 0°, orange ~25°, yellow ~54°, green 118.8°,
+cyan 180°, blue 237.6°, magenta 298.8°.**
 
 ### Recipes
 | Goal | `centerHue` | The move |
 |------|-------------|----------|
-| Calm a too-vivid green spill on foliage | 0.33 | `dSat` -0.4 |
-| Make a daytime sky deeper blue | 0.6 | `dSat` +0.3, `dVal` -0.1 |
-| Warm skin tones | 0.07 | `dHue` +0.01, `dSat` +0.1 |
-| Turn a red car slightly orange | 0.0 | `dHue` +0.05 |
-| Knock back a distracting yellow sign | 0.15 | `dSat` -0.5, `dVal` -0.2 |
+| Calm a too-vivid green spill on foliage | 118.8 | `dSat` -40 |
+| Make a daytime sky deeper blue | 216 | `dSat` +30, `dVal` -10 |
+| Warm skin tones | 25.2 | `dHue` +3.6, `dSat` +10 |
+| Turn a red car slightly orange | 0 | `dHue` +18 |
+| Knock back a distracting yellow sign | 54 | `dSat` -50, `dVal` -20 |
 
 ### Practical notes
-- **Tune the selection first, grade second.** Crank `dSat` to an extreme (`+2` or `-1`) so
+- **Tune the selection first, grade second.** Crank `dSat` to an extreme (`+200` or `-100`) so
   the affected region is obvious, adjust `bandWidth`/`soft` until *only* the colour you want
   is moving, then dial the deltas back to taste.
 - **`soft` prevents banding** on gradients (skies, cheeks) — a hard band edge shows a seam.

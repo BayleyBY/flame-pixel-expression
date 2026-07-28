@@ -8,7 +8,9 @@
 
 **Expects:** any (data / value op)
 
-**Variables:** `levels` (10.0), `w` (0.2), `lineVal` (1.0)
+**Variables:** `levels` (10.0), `w` (20 %), `lineVal` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -21,7 +23,7 @@ field, luma) that's otherwise hard to read.
 - `w` — line softness. There's **no `fwidth`/derivative** here (no neighbour access), so the
   width is a fixed value in fract-space, not screen-constant — lines look slightly uneven where
   the field changes fast. That's the honest limit of a per-pixel contour.
-- `lineVal` — line brightness (1 = white over the plate, 0 = black).
+- `lineVal` — line brightness (100 = white over the plate, 0 = black).
 
 ### Use it
 Wire a **depth** or **height** pass to Front 1 to band it (drives off luminance). `matte`

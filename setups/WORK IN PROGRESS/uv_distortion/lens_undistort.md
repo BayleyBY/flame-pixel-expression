@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `k1` (0.1), `k2` (0.0)
+**Variables:** `k1` (10 %), `k2` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -45,6 +47,6 @@ on the undistorted plate → re-apply the distortion with `lens_distort` using t
 
 ### Quick test
 Round-trip test through your ST-map/UV-warp node: distort `uv_test_chart` with
-`lens_distort` (`k1` 0.2), then apply THIS map (same `k1`) in a second pass → **the grid
+`lens_distort` (`k1` 20), then apply THIS map (same `k1`) in a second pass → **the grid
 comes back straight** (approximate inverse — far corners may be a pixel or two off, which
 is expected).

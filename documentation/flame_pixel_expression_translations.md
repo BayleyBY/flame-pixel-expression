@@ -108,18 +108,18 @@ drive a pattern with an animated custom variable `t` (see §8).
 ## 7. P-mattes (3D position pass in Front 1 RGB)
 Front 1 carries a P-world pass: `r1`=X, `g1`=Y, `b1`=Z. Output to the **Matte** field
 (it can still read `r1/g1/b1`). For the 3D center, use three custom variables
-`cenR / cenG / cenB`; for ring/ray controls use `ringScale` / `rays`.
+`cenX / cenY / cenZ`; for ring/ray controls use `ringScale` / `rays`.
 
 Define a **custom formula** (Type: float) named `dist`:
 ```glsl
 // Formula 'dist' (float):
-length(vec3(r1 - cenR, g1 - cenG, b1 - cenB))
+length(vec3(r1 - cenX, g1 - cenY, b1 - cenZ))
 ```
 Then, in the Matte field:
 ```glsl
 (1.0 - dist) * m1                       // Spherical matte at centre
 sin(dist * ringScale) * m1              // 3D concentric rings
-sin(atan(b1 - cenB, r1 - cenR) * rays) * m1   // 3D rays on the X-Z plane
+sin(atan(b1 - cenZ, r1 - cenX) * rays) * m1   // 3D rays on the X-Z plane
 ```
 
 ### Voxel / blocky

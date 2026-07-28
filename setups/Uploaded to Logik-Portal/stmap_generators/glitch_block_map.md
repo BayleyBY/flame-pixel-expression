@@ -8,12 +8,14 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `blockSize` (64.0), `corruption` (0.0), `seed` (0.0)
+**Variables:** `blockSize` (64.0), `corruption` (0 %), `seed` (0.0)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
 
-Outputs a 0..1 **ST/UV map** (`red`=U, `green`=V) — *coordinates*, not a warped image. On its own it looks like a red/green gradient and changes nothing. Wire its output into a downstream **STMap** node's map/UV input, and the plate you want warped into the STMap's source — the STMap does the re-sample (the pixel gather this node can't do). **Tag the map Raw/Data**; colour-managing a coordinate map corrupts the warp. Block-shuffle / datamosh — **keyframe `corruption`** (0→1) to trigger; `seed` reshuffles the blocks.
+Outputs a 0..1 **ST/UV map** (`red`=U, `green`=V) — *coordinates*, not a warped image. On its own it looks like a red/green gradient and changes nothing. Wire its output into a downstream **STMap** node's map/UV input, and the plate you want warped into the STMap's source — the STMap does the re-sample (the pixel gather this node can't do). **Tag the map Raw/Data**; colour-managing a coordinate map corrupts the warp. Block-shuffle / datamosh — **keyframe `corruption`** (0→100) to trigger; `seed` reshuffles the blocks.
 
 See `documentation/node_dependencies.md` for the full wiring guide.
 
@@ -29,7 +31,7 @@ scaled by **`corruption`**. Each block jumps as a unit, so the STMap tears the p
 displaced rectangles — a corrupted-codec / datamosh look.
 
 ### Controls
-- **`corruption`** 0..1 — the trigger. **Keyframe it** (e.g. 0 → 0.8 → 0 over a few frames) so
+- **`corruption`** 0–100 — the trigger. **Keyframe it** (e.g. 0 → 80 → 0 over a few frames) so
   the glitch pops in and out; at 0 the map is identity (no displacement).
 - **`blockSize`** = block size in pixels (smaller = finer shredding).
 - **`seed`** reshuffles which way each block jumps — keyframe it to re-randomise per frame.

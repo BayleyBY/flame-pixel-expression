@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear (AO on Matte 1 is data)
 
-**Variables:** `amount` (1.0), `aoGamma` (1.0)
+**Variables:** `amount` (100 %), `aoGamma` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** beauty (Front 1) + AO (Matte 1) → **this node**
@@ -20,10 +22,10 @@ See `documentation/node_dependencies.md` for the full wiring guide.
 ## Notes
 
 Multiplies the beauty by an **ambient-occlusion** pass, with controls to dial it in:
-`amount` blends from off (1.0) to full AO, `aoGamma` shapes the contact-shadow falloff.
+`amount` blends from off to full AO (default 100), `aoGamma` shapes the contact-shadow falloff.
 
 ### Practical notes
 - **Front 1 = beauty, Matte 1 = AO.** (AO rides on Matte 1, like depth.)
-- `amount` 0..1 is the "how dirty" knob — 0 disables it, 1 is full multiply.
-- `aoGamma` < 1 **deepens** the contact shadows, > 1 **lightens** them.
+- `amount` 0–100 is the "how dirty" knob — 0 disables it, 100 is full multiply.
+- `aoGamma` < 100 **deepens** the contact shadows, > 100 **lightens** them.
 - Multiply belongs in **scene-linear**; the AO pass itself is data (0..1 occlusion).

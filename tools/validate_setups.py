@@ -36,6 +36,7 @@ GLSL = {
     "normalize", "reflect", "refract", "isnan", "isinf", "matrixCompMult",
     "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "bvec2", "bvec3", "bvec4",
     "mat2", "mat3", "mat4", "float", "int", "bool", "true", "false",
+    "uint", "uintBitsToFloat", "floatBitsToUint",
 }
 # GLSL keywords that can never be a user identifier — a variable/formula with one of
 # these names cannot compile, whatever Flame's dialect.

@@ -1,6 +1,6 @@
 # normal_to_facing
 
-**What it does:** Facing/rim ratio from a view-space normal pass (Front 1): `rim` 0=facing (toward camera), 1=rim (edges), `falloff` shapes it. Result on RGB + Matte.
+**What it does:** Facing/rim ratio from a view-space normal pass (Front 1): `rim` 0=facing (toward camera), 100=rim (edges), `falloff` shapes it. Result on RGB + Matte.
 
 **Use case:** Rim/edge mattes or a facing key when only a normal AOV (not P) is available.
 
@@ -8,7 +8,9 @@
 
 **Expects:** raw / data (view-space normal pass in −1..1)
 
-**Variables:** `rim` (0.0), `falloff` (1.0)
+**Variables:** `rim` (0 %), `falloff` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** view-space normal pass (Front 1) → **this node**
@@ -23,7 +25,7 @@ A **facing ratio** straight from a normal AOV — the dot of the (view-space) no
 axis, which here is just the **Z (blue) channel**. `fresnel_facing` does this from a P pass; this
 is for when you only have a normal pass.
 
-- `rim`=0 → facing (surfaces pointing at camera = white); `rim`=1 → rim (edges/grazing = white).
+- `rim`=0 → facing (surfaces pointing at camera = white); `rim`=100 → rim (edges/grazing = white).
 - `falloff` shapes the curve (a power) — raise it to tighten the rim to a thin edge.
 - Result is written to RGB **and** Matte. **Only valid for view/camera-space normals** — a
   world-space normal pass won't give a camera-relative facing. **Tag Raw/Data.**

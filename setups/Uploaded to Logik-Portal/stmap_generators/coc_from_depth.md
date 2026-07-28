@@ -8,7 +8,9 @@
 
 **Expects:** depth raw in; outputs a 0..1 blur-amount map (Raw/Data)
 
-**Variables:** `focusDepth` (5.0), `focusRange` (5.0), `maxBlur` (1.0)
+**Variables:** `focusDepth` (5.0), `focusRange` (5.0), `maxBlur` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** depth pass (Matte 1) → **this node** → variable-blur / Defocus
@@ -35,5 +37,5 @@ only computes the amount (no neighbour sampling is possible here).
 ### Controls
 - **`focusDepth`** = the depth value held in focus (match your depth pass's units/scale).
 - **`focusRange`** = how far from focus before reaching max blur.
-- **`maxBlur`** = output scale (0..1) — set so it matches your blur node's expected amount range.
+- **`maxBlur`** = output scale (0–100) — set so it matches your blur node's expected amount range.
 - Tag the output **Raw/Data** (it's a control map, not an image).

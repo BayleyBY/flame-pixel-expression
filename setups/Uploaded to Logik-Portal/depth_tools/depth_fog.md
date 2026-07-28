@@ -8,7 +8,9 @@
 
 **Expects:** depth raw; beauty scene-linear
 
-**Variables:** `near` (0.0), `far` (1.0), `fogR` (0.7), `fogG` (0.8), `fogB` (0.9)
+**Variables:** `near` (0.0), `far` (1.0), `fogR` (70 %), `fogG` (80 %), `fogB` (90 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** beauty (Front 1) + depth pass (Matte 1) → **this node**

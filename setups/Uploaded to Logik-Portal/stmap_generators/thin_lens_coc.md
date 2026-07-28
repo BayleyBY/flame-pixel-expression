@@ -6,9 +6,11 @@
 
 **Inputs:** Matte 1 (depth pass)
 
-**Expects:** depth raw in (Matte 1); outputs a 0..maxBlur circle-of-confusion map (Raw/Data)
+**Expects:** depth raw in (Matte 1); outputs a circle-of-confusion map clamped at `maxBlur`% (default 100 = data 0..1) (Raw/Data)
 
-**Variables:** `focalLen` (0.05), `fStop` (2.8), `focusDist` (5.0), `blurScale` (1000.0), `maxBlur` (1.0)
+**Variables:** `focalLen` (0.05), `fStop` (2.8), `focusDist` (5.0), `blurScale` (1000.0), `maxBlur` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** depth pass (Matte 1) → **this node** → variable-blur / Defocus

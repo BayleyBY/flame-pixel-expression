@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `radius` (600), `softness` (1.0), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `radius` (600), `softness` (100 %), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -20,14 +22,14 @@ The pattern is a 0..1 mask blended `mix(A, B, pattern)` per channel: **colour A*
 (default black, where the pattern = 0) → **colour B** `bR/bG/bB` (default white, where it = 1).
 Defaults reproduce the original greyscale; set all three of a colour equal for a
 luminance-only look. **OutMatte carries the raw 0..1 pattern**, regardless of the colours.
-(Colour fields step in tenths — hold **Space + Drag** for finer values.)
+(Colour values run 0–100 per channel.)
 
 ### Practical notes
-- `radius` = falloff radius in px; `softness` 0 = hard-edged circle, 1 = smooth falloff all
+- `radius` = falloff radius in px; `softness` 0 = hard-edged circle, 100 = smooth falloff all
   the way from centre. **Centre** positions it.
 - The go-to for vignettes, spotlight masks, and soft radial holdouts.
 
 ### Quick test
-⚠ **Re-verify the 2026-07-21 fix:** set `softness` 0.0 → a **clean hard-edged circle with
+⚠ **Re-verify the 2026-07-21 fix:** set `softness` 0 → a **clean hard-edged circle with
 no speckle/sparkle on the rim** (the old bug). Normal load: soft white glow centred at the
 image middle, radius 600 px, raw ramp on OutMatte (Matte 1 wired).

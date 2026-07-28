@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear (Rec.709 luma weights)
 
-**Variables:** `satLow` (1.0), `satHigh` (1.0), `loThr` (0.2), `hiThr` (0.8)
+**Variables:** `satLow` (100 %), `satHigh` (100 %), `loThr` (20 %), `hiThr` (80 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -19,8 +21,8 @@ highlights) across luma `loThr`..`hiThr`, then each channel mixes toward grey (`
 ### Recipes
 | Goal | Move |
 |------|------|
-| Kill noisy chroma in the blacks | `satLow` ~0.3, leave `satHigh` 1.0 |
-| Tame electric highlights | `satHigh` ~0.5 (or use `highlight_desaturate`) |
-| Boost only midtones | raise both thresholds inward, `satLow`/`satHigh` 1.0, mid >1 |
+| Kill noisy chroma in the blacks | `satLow` ~30, leave `satHigh` 100 |
+| Tame electric highlights | `satHigh` ~50 (or use `highlight_desaturate`) |
+| Boost only midtones | raise both thresholds inward, `satLow`/`satHigh` 100, mid >100 |
 
-Defaults (`satLow`=`satHigh`=1.0) are identity. **Expects scene-linear** (Rec.709 luma weights).
+Defaults (`satLow`=`satHigh`=100) are identity. **Expects scene-linear** (Rec.709 luma weights).

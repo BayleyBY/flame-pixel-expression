@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear
 
-**Variables:** `gainR` (1.0), `gainG` (1.0), `gainB` (1.0)
+**Variables:** `gainR` (100 %), `gainG` (100 %), `gainB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -18,7 +20,7 @@ Multiplying each channel independently slides the image warm/cool/green/magenta.
 ### How to balance
 Find something that *should* be neutral grey/white in the shot, read its RGB, and set the
 gains to equalise the channels (raise the low channels or lower the high ones until R = G =
-B on that sample). A common convention is to leave green at 1.0 and trim red/blue around it.
+B on that sample). A common convention is to leave green at 100 and trim red/blue around it.
 
 ### Practical notes
 - **Scene-linear** for a physically correct white balance — a channel multiply models a

@@ -8,7 +8,9 @@
 
 **Expects:** display-referred / working image (look applied multiplicatively)
 
-**Variables:** `scanDepth` (0.3), `maskDepth` (0.3), `vignette` (0.4), `scanFreq` (1.5), `scale` (3.0), `roll` (animated)
+**Variables:** `scanDepth` (30 %), `maskDepth` (30 %), `vignette` (40 %), `scanFreq` (150 %), `scale` (3.0), `roll` (animated %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -27,15 +29,15 @@ subtle "this is on a monitor" cue to full retro grunge.
   native 1-pixel-per-stripe look.
 - **Vignette** — radial darkening from frame centre, strength `vignette`.
 - **Rolling bar** — a soft bright band whose vertical position is the **keyframed** `roll`
-  variable (0..1 = one full pass up the frame). Animate it for the drifting-hold-bar look.
+  variable (0–100 = one full pass up the frame). Animate it for the drifting-hold-bar look.
 
 ### Controls
-- `scanDepth` / `maskDepth` / `vignette` — 0..1 strength of each effect (set any to 0 to
+- `scanDepth` / `maskDepth` / `vignette` — 0–100 strength of each effect (set any to 0 to
   disable it).
 - `scanFreq` — scanline pitch (higher = finer lines).
 - `scale` — phosphor-stripe width in px (default 3). `1` = the original hairline mask; larger =
   chunkier, more obvious RGB stripes.
-- `roll` — **keyframe this** 0->1 over your shot to make the bright bar crawl. Default is
+- `roll` — **keyframe this** 0->100 over your shot to make the bright bar crawl. Default is
   one pass over frames 1-100; rescale to taste.
 
 ### Notes

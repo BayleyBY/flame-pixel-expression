@@ -1,9 +1,12 @@
-Cryptomatte object ids for aov_demo_render.exr (float32 hash -> `id` variable)
+Cryptomatte object ids for aov_demo_render.exr
+(idByte1-4 = the hash's four hex pairs in decimal -- type these into
+ crypto_pick_2rank/4rank; Flame's variable fields clamp at +/-5000, so the
+ raw float32 id can't be typed and is rebuilt from the bytes in-node)
 
-  ground       hex c5b51ede   float32 id = -5795.8583984375
-  sphere_red   hex 2d6f72d2   float32 id = 1.3611072338659547e-11
-  sphere_blue  hex ed80e095   float32 id = -4.985698034166474e+27
-  sphere_glow  hex 2f248818   float32 id = 1.4964063321798449e-10
+  ground       hex c5b51ede   idByte1-4: 197 181  30 222   (float32 -5795.8583984375)
+  sphere_red   hex 2d6f72d2   idByte1-4:  45 111 114 210   (float32 1.3611072338659547e-11)
+  sphere_blue  hex ed80e095   idByte1-4: 237 128 224 149   (float32 -4.985698034166474e+27)
+  sphere_glow  hex 2f248818   idByte1-4:  47  36 136  24   (float32 1.4964063321798449e-10)
 
 Scene ground truth:
   camera at (0, 1.6, 6.5) looking at (0, 0.9, 0), 45 deg horizontal fov

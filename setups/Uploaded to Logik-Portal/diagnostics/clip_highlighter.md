@@ -8,7 +8,9 @@
 
 **Expects:** any (thresholds are on raw channel values — set `ceiling`/`floorVal` to your range)
 
-**Variables:** `ceiling` (1.0), `floorVal` (0.0), `tint` (1.0)
+**Variables:** `ceiling` (100 %), `floorVal` (0 %), `tint` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

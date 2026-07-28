@@ -8,7 +8,9 @@
 
 **Expects:** any (data / value op)
 
-**Variables:** `amount` (1.0)
+**Variables:** `amount` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

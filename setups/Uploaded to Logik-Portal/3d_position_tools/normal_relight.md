@@ -8,7 +8,9 @@
 
 **Expects:** raw normal pass in; output is scene-linear light
 
-**Variables:** `lx` (0.0), `ly` (0.0), `lz` (1.0)
+**Variables:** `lx` (0 %), `ly` (0 %), `lz` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** normal pass (Front 1) → **this node**

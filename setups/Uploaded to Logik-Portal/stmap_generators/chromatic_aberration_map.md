@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `amount` (0.02)
+**Variables:** `amount` (2 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap** (per channel)
@@ -27,7 +29,7 @@ A single ST map can only carry **one** source UV, but chromatic aberration needs
 channels sampled at **different** radii. Two clean ways to wire it:
 
 1. **Per-channel (most accurate):** this map carries the **red channel's** distorted UV (scaled
-   by `1 + amount`). Build **green** with `amount = 0` (identity) and **blue** with `-amount`,
+   by `1 + amount/100`). Build **green** with `amount = 0` (identity) and **blue** with `-amount`,
    STMap each colour channel of the plate separately, then recombine — R sampled wide, B sampled
    tight. Since the green map is the identity you can skip its STMap and take green straight
    from the plate: two maps, two STMaps. **Warping the whole plate with just this one map does
@@ -41,7 +43,7 @@ channels sampled at **different** radii. Two clean ways to wire it:
    strongest at the edges and zero at the optical centre.
 
 ### Controls
-- **`amount`** = radial divergence (0.02 default). Use **Centre** as the optical centre.
+- **`amount`** = radial divergence in percent (2 default). Use **Centre** as the optical centre.
 
 ### ST-map precision (live-Flame lesson, 2026-07-23)
 - **Keep the map 32-bit float end-to-end.** UV coordinates need sub-pixel precision: at

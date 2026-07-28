@@ -8,7 +8,9 @@
 
 **Expects:** any (data / value op)
 
-**Variables:** `thresh` (0.1)
+**Variables:** `thresh` (10 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -16,9 +18,9 @@ A **hard floor on the matte**: any alpha below `thresh` drops to 0; the rest kee
 RGB passes through untouched (it only rewrites alpha).
 
 ### The default crushes the noise floor
-With `thresh` 0.1, faint low-level alpha (grain lift, compression haze, stray speckle) drops
+With `thresh` 10, faint low-level alpha (grain lift, compression haze, stray speckle) drops
 to 0 while real edges and solids pass through. **Raise `thresh`** to bite deeper — all the
-way to 1.0 for a "core / solids only" crunch that keeps just the fully-opaque pixels and
+way to 100 for a "core / solids only" crunch that keeps just the fully-opaque pixels and
 strips every semi-transparent edge.
 
 ### Practical notes

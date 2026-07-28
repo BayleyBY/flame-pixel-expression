@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear / your working space (negative + over-ceiling detection on raw channel values)
 
-**Variables:** `ceiling` (1.0), `tint` (1.0)
+**Variables:** `ceiling` (100 %), `tint` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -17,13 +19,14 @@ through a comp.
 
 ### How it works
 - **Negative** (`min(r,g,b) < 0`) → tinted **magenta** (1,0,1).
-- **Over-ceiling** (`max(r,g,b) > ceiling`, default 1.0) → tinted **yellow** (1,1,0).
+- **Over-ceiling** (`max(r,g,b) > ceiling`, default 100 = a pixel value of 1.0) → tinted
+  **yellow** (1,1,0).
 - In-range pixels pass through. Negative wins where a pixel is both.
-- `tint` 0..1 sets how strongly the warning colour replaces the pixel (1.0 = solid flag,
+- `tint` 0–100 sets how strongly the warning colour replaces the pixel (100 = solid flag,
   lower = a translucent wash so you can still see the image under it).
 
 ### Controls
-- `ceiling` — the upper legal bound (set to your delivery white, e.g. 1.0 for 0–1 deliverables).
+- `ceiling` — the upper legal bound (set to your delivery white, e.g. 100 for 0–1 deliverables).
 - `tint` — warning opacity.
 
 ### Practical notes

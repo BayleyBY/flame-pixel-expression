@@ -8,7 +8,9 @@
 
 **Expects:** your working/display space (saturation-based)
 
-**Variables:** `satLow` (0.15), `satHigh` (1.0), `soft` (0.05), `valMin` (0.0)
+**Variables:** `satLow` (15 %), `satHigh` (100 %), `soft` (5 %), `valMin` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -23,7 +25,7 @@ brightness floor so dark, noisy, near-black pixels don't sneak in. The result is
 RGB **and** the Matte field, so you can use Result or OutMatte downstream.
 
 ### Controls
-- `satLow` / `satHigh` — the saturation window to keep (default `0.15..1.0` = "anything
+- `satLow` / `satHigh` — the saturation window to keep (default `15..100` = "anything
   reasonably colourful").
 - `soft` — feathers both edges of the window so the matte isn't binary.
 - `valMin` — brightness floor; raise it to reject dark regions whose hue/sat is unreliable.
@@ -44,5 +46,5 @@ doesn't care *which* colour, only *how* colourful.
 
 ### Quick test
 Feed something colourful: **vivid regions white, neutrals black** (Result + OutMatte with
-Matte 1 wired). All-black on a drab plate is correct — drop `satLow` toward 0.05 and it
+Matte 1 wired). All-black on a drab plate is correct — drop `satLow` toward 5 and it
 should start admitting the faintly-coloured areas.

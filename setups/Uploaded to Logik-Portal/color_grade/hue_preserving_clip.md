@@ -8,7 +8,9 @@
 
 **Expects:** any (display- or scene-referred; rescales raw channel values to `ceiling`)
 
-**Variables:** `ceiling` (1.0)
+**Variables:** `ceiling` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

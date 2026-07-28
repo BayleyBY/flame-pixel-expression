@@ -8,7 +8,9 @@
 
 **Expects:** scene-linear
 
-**Variables:** `exposure` (1.0), `tintR` (1.0), `tintG` (1.0), `tintB` (1.0)
+**Variables:** `exposure` (100 %), `tintR` (100 %), `tintG` (100 %), `tintB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** running sum (Front 1) + next pass (Front 2) → **this node**

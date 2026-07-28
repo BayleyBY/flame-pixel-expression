@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `scale` (80), `seed` (0.0), `gain` (1.0)
+**Variables:** `scale` (80), `seed` (0.0), `gain` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -27,5 +29,5 @@ counterpart to `noise_cells`.
   soft masks, and subtle breakup.
 
 ### Quick test
-Any clip on **Front 1** → **soft organic grey blobs (~80 px)** on load. `gain` 2.0 adds
+Any clip on **Front 1** → **soft organic grey blobs (~80 px)** on load. `gain` 200 adds
 contrast; keyframe `seed` to make it drift.

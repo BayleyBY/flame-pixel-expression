@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `freq` (8.0), `arms` (5.0), `twist` (0.0)
+**Variables:** `freq` (8.0), `arms` (5.0), `twist` (0°)
+
+_**°** = degrees._
 
 ## Notes
 

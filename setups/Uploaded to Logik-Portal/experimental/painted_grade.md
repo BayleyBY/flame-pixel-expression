@@ -8,7 +8,9 @@
 
 **Expects:** Front 1 in your grading/scene-linear space; Front 2 is a 0..1 data control map
 
-**Variables:** `expRange` (2.0), `hueRange` (1.0), `satRange` (1.0)
+**Variables:** `expRange` (200 %), `hueRange` (100 %), `satRange` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** image (Front 1) + painted control map (Front 2) → **this node**
@@ -28,10 +30,11 @@ from a single node, with no tracked mattes or stacked secondaries.
 Build Front 2 in Paint, roto, a ramp, or another Pixel Expression. Each channel is a
 **0..1 control, 0.5 = neutral**:
 - **red (r2)** → local **exposure**: 0.5 = no change, >0.5 brightens, <0.5 darkens (`exp2`,
-  so it's symmetric in stops). `expRange` sets the stops at the 0/1 extremes.
+  so it's symmetric in stops). `expRange` sets the stops at the 0/1 extremes (100 = one stop;
+  default 200 = ±2 stops).
 - **green (g2)** → local **hue shift**: 0.5 = no rotation; the rotation is luma-preserving
-  (same matrix as `hue_rotate`), so it won't change brightness. `hueRange` = full turns at the
-  extremes.
+  (same matrix as `hue_rotate`), so it won't change brightness. `hueRange` sets the swing at the
+  extremes (100 = one full turn).
 - **blue (b2)** → local **saturation**: 0.5 = no change, 1.0 = more vivid, 0.0 = toward grey
   (mix around Rec.709 luma). `satRange` scales the push.
 

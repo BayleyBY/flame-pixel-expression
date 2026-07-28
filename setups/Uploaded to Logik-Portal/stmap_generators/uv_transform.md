@@ -1,6 +1,6 @@
 # uv_transform
 
-**What it does:** Zoom/pan ST map; `zoom` >1 zooms in, `panX/panY` shift in UV units.
+**What it does:** Zoom/pan ST map; `zoom` >100 zooms in, `panX/panY` shift in percent of frame.
 
 **Use case:** Reposition/scale a source through an STMap without a Transform.
 
@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `zoom` (1.0), `panX` (0.0), `panY` (0.0)
+**Variables:** `zoom` (100 %), `panX` (0 %), `panY` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -28,8 +30,8 @@ same map keeps everything to a **single resample** and a single coordinate space
 stacking a separate Transform.
 
 ### Practical notes
-- **`zoom` > 1 zooms in**, < 1 out (centred). `panX`/`panY` shift in **UV units** (0..1 across
-  the frame), so 0.1 = a tenth of the width/height.
+- **`zoom` > 100 zooms in**, < 100 out (centred). `panX`/`panY` shift in **percent of frame**
+  (100 = the full width/height), so 10 = a tenth of the width/height.
 - **Tag the output Raw/Data** and STMap it onto the source.
 
 ### ST-map precision (live-Flame lesson, 2026-07-23)

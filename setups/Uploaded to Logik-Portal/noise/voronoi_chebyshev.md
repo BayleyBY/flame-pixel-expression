@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `scale` (80), `seed` (0.0), `jitter` (1.0)
+**Variables:** `scale` (80), `seed` (0.0), `jitter` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 

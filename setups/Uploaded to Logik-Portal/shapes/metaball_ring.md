@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `ringRadius` (200.0), `blobRadius` (90.0), `k` (80.0), `spin` (0.0)
+**Variables:** `ringRadius` (200.0), `blobRadius` (90.0), `k` (80.0), `spin` (0°)
+
+_**°** = degrees._
 
 ## Notes
 
@@ -28,7 +30,7 @@ referencing the packed distances by swizzle keeps the nested `smin` from re-expa
 - `ringRadius` — radius of the ring the blobs sit on (px, from Centre).
 - `blobRadius` — size of each blob; raise it (or `k`) until neighbours merge into a continuous ring.
 - `k` — smooth-min blend radius: bigger = longer, gooier necks between blobs.
-- **`spin`** — rotates the whole ring. **Keyframe it** (0 → 1 = one full turn) for a rotating
-  metaball loop / loader animation.
+- **`spin`** — rotates the whole ring, in degrees. **Keyframe it** (0 → 360 = one full turn)
+  for a rotating metaball loop / loader animation.
 - Result on RGB + Matte — an organic ring matte or displacement source. Move the node **Centre** to
   reposition the ring. For hand-placed blobs instead of a ring, use `smin_metaballs`.

@@ -202,7 +202,7 @@ Cryptomatte) wired to a specific input. Plug in the wrong pass and they fail sil
 `pmatte_sphere` · `pmatte_rings` · `pmatte_rays` · `box_matte` · `position_range_remap`
 
 - These read a **world-position pass** where RGB encode XYZ. Set the centre/extent variables
-  (`cenR/cenG/cenB`, `prad`, etc.) to the world point/size you want to isolate. No P pass =
+  (`cenX/cenY/cenZ`, `prad`, etc.) to the world point/size you want to isolate. No P pass =
   no matte. (Test without a render by feeding the `stmap` node into Front 1 — see README.)
 
 ### Normals (normal pass → **Front 1**, usually with an upstream remap)
@@ -233,7 +233,10 @@ Cryptomatte) wired to a specific input. Plug in the wrong pass and they fail sil
 - **`crypto_pick_2rank` / `crypto_pick_4rank`** are the most upstream-dependent: they need
   **Cryptomatte rank layers** — value on a Front, coverage on the matching Matte (2-rank uses
   Front 1 + Matte 1; 4-rank adds Front 2 + Matte 2). You extract those ranks upstream
-  (Cryptomatte/Channel node) before this node can pick an ID.
+  (Cryptomatte/Channel node) before this node can pick an ID. The target id is typed as
+  **four decimal bytes** (`idByte1-4` = the manifest hash's four hex pairs, e.g. `c5b51ede`
+  → 197 181 30 222) — Flame's variable fields hard-clamp at ±5000, so the raw float32 id
+  can't be entered; the node rebuilds it bit-exactly from the bytes.
 
 ---
 
@@ -286,8 +289,9 @@ the ones that care:
   display-encoded sRGB is the common QC approximation — see its `.md`.)
 - **Pure data → no management:** all ST/UV maps, depth, P, normals, Cryptomatte, `coc_from_depth`.
   **Tag Raw/Data and keep them out of the colour pipeline** both up- and downstream.
-- **Contrast/pivot tools** (`contrast`) assume a pivot (0.18 in linear, ~0.5 in display) — set
-  it to match the space the upstream node delivers.
+- **Contrast/pivot tools** (`contrast`) assume a pivot (`pivot` is a percentage: 18 for
+  0.18 scene-linear grey, ~50 in display) — set it to match the space the upstream node
+  delivers.
 
 See the **Colour management** section of `README.md` for the full per-space guidance.
 

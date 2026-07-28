@@ -10,7 +10,9 @@ produce animation keys. Centre default (0,0) is an OFFSET from the image middle 
 the runtime centre.x/centre.y built-ins inject as middle + offset, so 0,0 = centred).
 FormulaType: 0=float, 1=vec2, 2=vec3, 3=vec4.
 """
+import math
 import os
+import re
 
 # Repo root is the parent of this script's folder (tools/); setups live in <repo>/setups/.
 OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "setups")
@@ -157,7 +159,7 @@ def build(name, red, green, blue, matte,
 
 
 DIST = ("dist", "length(vec2(x - centre.x, y - centre.y))", 0)        # float
-DIST3 = ("dist", "length(vec3(r1 - cenR, g1 - cenG, b1 - cenB))", 0)  # float
+DIST3 = ("dist", "length(vec3(r1 - cenX, g1 - cenY, b1 - cenZ))", 0)  # float
 
 # Animated 't' (in cycles). Keyframe a variable by giving it a list of (frame, value)
 # pairs instead of a scalar; the channel interpolates linearly between them.
@@ -560,7 +562,7 @@ SETUPS = [
          **_two_color("1.0 - smoothstep(radius * (1.0 - softness) - 0.5, radius, dist)"),
          variables=[("radius", 600), ("softness", 1.0)] + _COLVARS, formulas=[DIST]),
 
-    # Concentric rings — 'freq' controls spacing (use Space+Drag for hundredths).
+    # Concentric rings — 'freq' controls spacing (math units; UI drags 0-100 via RESCALE).
     dict(name="rings",
          **_two_color("(sin(dist * freq) + 1.0) / 2.0"),
          variables=[("freq", 0.05)] + _COLVARS, formulas=[DIST]),
@@ -591,7 +593,7 @@ SETUPS = [
          green="clamp(1.0 - dist / prad, 0.0, 1.0)",
          blue="clamp(1.0 - dist / prad, 0.0, 1.0)",
          matte="clamp(1.0 - dist / prad, 0.0, 1.0)",
-         variables=[("cenR", 0), ("cenG", 0), ("cenB", 0), ("prad", 1.0)],
+         variables=[("cenX", 0), ("cenY", 0), ("cenZ", 0), ("prad", 500.0)],
          formulas=[DIST3]),
 
     # NaN / Inf cleanup — replace bad pixels with 0 (swap 0.0 for r2/g2/b2 to patch from Front 2).
@@ -683,16 +685,16 @@ SETUPS = [
          green="(sin(dist * ringScale) + 1.0) / 2.0",
          blue="(sin(dist * ringScale) + 1.0) / 2.0",
          matte="(sin(dist * ringScale) + 1.0) / 2.0",
-         variables=[("cenR", 0), ("cenG", 0), ("cenB", 0), ("ringScale", 10.0)],
+         variables=[("cenX", 0), ("cenY", 0), ("cenZ", 0), ("ringScale", 0.1)],
          formulas=[DIST3]),
 
     # P-matte rays — 3D rays on the X-Z plane; 'rays' = count.
     dict(name="pmatte_rays",
-         red="(sin(atan(b1 - cenB, r1 - cenR) * rays) + 1.0) / 2.0",
-         green="(sin(atan(b1 - cenB, r1 - cenR) * rays) + 1.0) / 2.0",
-         blue="(sin(atan(b1 - cenB, r1 - cenR) * rays) + 1.0) / 2.0",
-         matte="(sin(atan(b1 - cenB, r1 - cenR) * rays) + 1.0) / 2.0",
-         variables=[("cenR", 0), ("cenB", 0), ("rays", 8)]),
+         red="(sin(atan(b1 - cenZ, r1 - cenX) * rays) + 1.0) / 2.0",
+         green="(sin(atan(b1 - cenZ, r1 - cenX) * rays) + 1.0) / 2.0",
+         blue="(sin(atan(b1 - cenZ, r1 - cenX) * rays) + 1.0) / 2.0",
+         matte="(sin(atan(b1 - cenZ, r1 - cenX) * rays) + 1.0) / 2.0",
+         variables=[("cenX", 0), ("cenZ", 0), ("rays", 8)]),
 
     # Box P-matte — axis-aligned cube around centre; 'boxSize' half-extent, 'soft' edge.
     dict(name="box_matte",
@@ -893,26 +895,32 @@ SETUPS = [
          matte="pow(1.0 - clamp(b1, 0.0, 1.0), power)",
          variables=[("power", 2.0)]),
 
-    # Cryptomatte ID picker (2 ranks) — extract a matte for object hash 'id'.
+    # Cryptomatte ID picker (2 ranks) — extract a matte for one object.
     # Shuffle one crypto layer so Front 1 = (hash0, cov0, hash1) and Matte 1 = cov1.
-    # 'id' = the object's float32 hash from the manifest; 'tol' = relative match tolerance.
+    # The object's hash is entered as its four hex pairs in DECIMAL (idByte1..4, 0-255):
+    # Flame's variable fields hard-clamp typed values to +/-5000, so the raw float32 id
+    # (up to +/-1e38) cannot be typed; the idv formula rebuilds it bit-exactly from bytes.
     # Crypto pass MUST be read raw/unfiltered (no resize, no colour management).
     dict(name="crypto_pick_2rank",
-         red="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0), 0.0, 1.0)",
-         green="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0), 0.0, 1.0)",
-         blue="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0), 0.0, 1.0)",
-         matte="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0), 0.0, 1.0)",
-         variables=[("id", 0.0), ("tol", 0.00001)]),
+         red="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0), 0.0, 1.0)",
+         green="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0), 0.0, 1.0)",
+         blue="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0), 0.0, 1.0)",
+         matte="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0), 0.0, 1.0)",
+         variables=[("idByte1", 0.0), ("idByte2", 0.0), ("idByte3", 0.0),
+                    ("idByte4", 0.0), ("tol", 0.00001)],
+         formulas=[("idv", "uintBitsToFloat(((uint(idByte1 + 0.5) * uint(256) + uint(idByte2 + 0.5)) * uint(256) + uint(idByte3 + 0.5)) * uint(256) + uint(idByte4 + 0.5))", 0)]),
 
     # Cryptomatte ID picker (4 ranks) — two crypto layers for cleaner AA edges.
     # Front 1 = (hash0, cov0, hash1), Matte 1 = cov1; Front 2 = (hash2, cov2, hash3),
-    # Matte 2 = cov3. Sums coverage across all 4 ranks matching 'id'.
+    # Matte 2 = cov3. Sums coverage across all 4 ranks matching the id (idByte1..4).
     dict(name="crypto_pick_4rank",
-         red="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0) + (abs(r2 - id) <= abs(id) * tol ? g2 : 0.0) + (abs(b2 - id) <= abs(id) * tol ? m2 : 0.0), 0.0, 1.0)",
-         green="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0) + (abs(r2 - id) <= abs(id) * tol ? g2 : 0.0) + (abs(b2 - id) <= abs(id) * tol ? m2 : 0.0), 0.0, 1.0)",
-         blue="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0) + (abs(r2 - id) <= abs(id) * tol ? g2 : 0.0) + (abs(b2 - id) <= abs(id) * tol ? m2 : 0.0), 0.0, 1.0)",
-         matte="clamp((abs(r1 - id) <= abs(id) * tol ? g1 : 0.0) + (abs(b1 - id) <= abs(id) * tol ? m1 : 0.0) + (abs(r2 - id) <= abs(id) * tol ? g2 : 0.0) + (abs(b2 - id) <= abs(id) * tol ? m2 : 0.0), 0.0, 1.0)",
-         variables=[("id", 0.0), ("tol", 0.00001)]),
+         red="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0) + (abs(r2 - idv) <= abs(idv) * tol ? g2 : 0.0) + (abs(b2 - idv) <= abs(idv) * tol ? m2 : 0.0), 0.0, 1.0)",
+         green="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0) + (abs(r2 - idv) <= abs(idv) * tol ? g2 : 0.0) + (abs(b2 - idv) <= abs(idv) * tol ? m2 : 0.0), 0.0, 1.0)",
+         blue="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0) + (abs(r2 - idv) <= abs(idv) * tol ? g2 : 0.0) + (abs(b2 - idv) <= abs(idv) * tol ? m2 : 0.0), 0.0, 1.0)",
+         matte="clamp((abs(r1 - idv) <= abs(idv) * tol ? g1 : 0.0) + (abs(b1 - idv) <= abs(idv) * tol ? m1 : 0.0) + (abs(r2 - idv) <= abs(idv) * tol ? g2 : 0.0) + (abs(b2 - idv) <= abs(idv) * tol ? m2 : 0.0), 0.0, 1.0)",
+         variables=[("idByte1", 0.0), ("idByte2", 0.0), ("idByte3", 0.0),
+                    ("idByte4", 0.0), ("tol", 0.00001)],
+         formulas=[("idv", "uintBitsToFloat(((uint(idByte1 + 0.5) * uint(256) + uint(idByte2 + 0.5)) * uint(256) + uint(idByte3 + 0.5)) * uint(256) + uint(idByte4 + 0.5))", 0)]),
 
     # --- UV / lens distortion ----------------------------------------------
     # All generate 0..1 ST/UV maps (red=U, green=V) to feed an STMap node.
@@ -1384,7 +1392,7 @@ SETUPS = [
     # 'srcX' + animated 'phase'; wavelength/amp baked into formula 'k'. Field 0..1.
     dict(name="wave_interference",
          **_two_color("clamp((cos(dA * k - phase) + cos(dB * k - phase)) * 0.25 + 0.5, 0.0, 1.0)"),
-         variables=[("srcX", 300.0), ("phase", [(1, 0.0), (100, 12.566)])] + _COLVARS,
+         variables=[("srcX", 300.0), ("phase", [(1, 0.0), (100, 12.5663706)])] + _COLVARS,
          formulas=[("dA", "length(vec2(x - centre.x, y - centre.y))", 0),
                    ("dB", "length(vec2(x - centre.x - srcX, y - centre.y))", 0),
                    ("k", "2.0 * PI / 80.0", 0)]),
@@ -1423,7 +1431,7 @@ SETUPS = [
          green="sweepLevel * glowG + rings",
          blue="sweepLevel * glowB + rings",
          matte="clamp(sweepLevel + rings, 0.0, 1.0)",
-         variables=[("sweep", [(1, 0.0), (100, 6.283)]), ("decay", 3.0), ("ringFreq", 0.02),
+         variables=[("sweep", [(1, 0.0), (100, 6.2831853)]), ("decay", 3.0), ("ringFreq", 0.02),
                     ("glowR", 0.1), ("glowG", 1.0), ("glowB", 0.3)],
          formulas=[("gap", "mod(sweep - atan(y - centre.y, x - centre.x), 2.0 * PI)", 0),
                    ("sweepLevel", "exp(-gap * decay)", 0),
@@ -2128,30 +2136,30 @@ DOCS = {
     "pulse_rings": ("Concentric rings expanding from Centre over time (animated `t`).",
                     "Sonar/radar pulses, shockwaves, ripple triggers.",
                     "none (uses Centre)"),
-    "spin_rays": ("Radial rays rotating around Centre; animated `t` 0→1 is one full turn.",
+    "spin_rays": ("Radial rays rotating around Centre; animated `t` 0→100 is one full turn.",
                   "Rotating sunburst, radar sweep, hypnotic wheels.",
                   "none (uses Centre)"),
     # color_grade
-    "despill_green": ("Reduces green where it exceeds the red/blue average; `spill` 0→1 sets strength.",
+    "despill_green": ("Reduces green where it exceeds the red/blue average; `spill` 0–100 sets strength.",
                       "Remove green-screen spill from a foreground.",
                       "Front 1"),
-    "despill_blue": ("Reduces blue where it exceeds the red/green average; `spill` 0→1 sets strength.",
+    "despill_blue": ("Reduces blue where it exceeds the red/green average; `spill` 0–100 sets strength.",
                      "Remove blue-screen spill from a foreground.",
                      "Front 1"),
-    "saturation": ("Scales saturation around luminance; `sat` 0=greyscale, 1=normal, >1=boosted.",
+    "saturation": ("Scales saturation around luminance; `sat` 0=greyscale, 100=normal, >100=boosted.",
                    "Quick saturation tweak or full desaturate.",
                    "Front 1"),
     "voxelize": ("Quantises colour to `scale` steps per channel.",
                  "Posterise/banding look, colour reduction, stylise.",
                  "Front 1"),
     # 3d_position_tools
-    "pmatte_sphere": ("Spherical matte in 3D position space around (cenR,cenG,cenB), radius `prad`.",
+    "pmatte_sphere": ("Spherical matte in 3D position space around (cenX,cenY,cenZ), radius `prad`.",
                       "Isolate a region of a CG render by world position for a local grade.",
                       "Front 1 = P-world pass"),
     "pmatte_rings": ("Concentric 3D shells around the centre point, spacing `ringScale`.",
                      "Position-based ring patterns or masks on CG geometry.",
                      "Front 1 = P-world pass"),
-    "pmatte_rays": ("Radial rays on the X-Z plane around (cenR,cenB), `rays` count.",
+    "pmatte_rays": ("Radial rays on the X-Z plane around (cenX,cenZ), `rays` count.",
                     "Position-based radial mask (e.g. ground fan patterns).",
                     "Front 1 = P-world pass"),
     "box_matte": ("Axis-aligned cube matte around the centre, half-size `boxSize`, soft edge `soft`.",
@@ -2216,10 +2224,10 @@ DOCS = {
     "id_isolate": ("Grades only the region picked by a mask on Matte 1 (gain + per-channel tint).",
                    "Tweak a single object/region selected by an ID or mask pass.",
                    "Front 1 = beauty, Matte 1 = mask"),
-    "crypto_pick_2rank": ("Extracts a matte for object hash `id` from one Cryptomatte layer (2 ranks).",
+    "crypto_pick_2rank": ("Extracts a matte for one object from one Cryptomatte layer (2 ranks); the id hash is typed as four decimal bytes `idByte1-4`.",
                           "Pull a Cryptomatte selection on simpler/harder edges.",
                           "Front 1 + Matte 1 (one crypto layer)"),
-    "crypto_pick_4rank": ("Extracts a matte for object hash `id` across two crypto layers (4 ranks).",
+    "crypto_pick_4rank": ("Extracts a matte for one object across two crypto layers (4 ranks); the id hash is typed as four decimal bytes `idByte1-4`.",
                           "Pull a Cryptomatte selection with cleaner anti-aliased edges.",
                           "Front 1 + Matte 1 + Front 2 + Matte 2"),
     # utility
@@ -2237,18 +2245,18 @@ DOCS = {
                     "none"),
     "noise_fbm": ("3-octave fractal noise; `lacunarity`/`persistence` shape it, `seed` = pattern/drift.",
                   "Clouds, smoke/atmosphere masks, natural-looking break-up.", "none"),
-    "voronoi": ("Nearest feature-point distance; `jitter` 0=grid..1=random, `seed` = pattern/drift.",
+    "voronoi": ("Nearest feature-point distance; `jitter` 0=grid..100=random, `seed` = pattern/drift.",
                 "Cellular/organic patterns, scales, cracked textures.", "none"),
     # sdf_shapes
     "sdf_circle": ("Anti-aliased circle matte around Centre.",
                    "Round garbage mattes, spotlights, vignette shapes.", "none (uses Centre)"),
-    "sdf_box": ("Anti-aliased rectangle matte (`bx`×`by`); `hollow` 0..1 cuts out the middle.",
+    "sdf_box": ("Anti-aliased rectangle matte (`bx`×`by`); `hollow` 0–100 cuts out the middle.",
                 "Rectangular holdouts, framing masks, rectangular outlines.", "none (uses Centre)"),
-    "sdf_rounded_box": ("Rounded rectangle (`corner`); `hollow` 0..1 cuts out the middle.",
+    "sdf_rounded_box": ("Rounded rectangle (`corner`); `hollow` 0–100 cuts out the middle.",
                         "Soft-cornered framing masks and outlines.", "none (uses Centre)"),
     "sdf_ring": ("Annulus (ring) matte; `radius` and `thickness`.",
                  "Circular outlines, target/HUD shapes, halos.", "none (uses Centre)"),
-    "sdf_polygon": ("Regular n-gon (`sides`, `radius`, `rot`); `hollow` 0..1 cuts out the middle.",
+    "sdf_polygon": ("Regular n-gon (`sides`, `radius`, `rot`); `hollow` 0–100 cuts out the middle.",
                     "Polygonal masks/outlines (hexagons, triangles), stylised shapes.",
                     "none (uses Centre)"),
     # hsv_color
@@ -2259,7 +2267,7 @@ DOCS = {
     "hsv_grade": ("Grades HSV-ENCODED data: wrapping `hueShift`, sat gain + gamma, value gain + gamma.",
                   "Edit hue/sat/value directly between `rgb_to_hsv` and `hsv_to_rgb` — sat gamma has no RGB-space equivalent.",
                   "Front 1 = HSV (from `rgb_to_hsv`)"),
-    "hue_rotate": ("Luma-preserving hue rotation; `hue` 0..1 = full turn.",
+    "hue_rotate": ("Luma-preserving hue rotation; `hue` in degrees, 360° = a full turn.",
                    "Shift colours without changing brightness.", "Front 1"),
     "chroma_key": ("Matte from hue distance to `keyHue` with a `satMin` floor.",
                    "Quick chroma key by colour (greens, blues, skin).", "Front 1"),
@@ -2307,18 +2315,18 @@ DOCS = {
     "lens_undistort": ("Approximate inverse of the radial model — removes lens distortion.",
                        "Flatten a distorted plate before tracking/paint, then re-distort after.",
                        "none (generator → STMap)"),
-    "anamorphic_unsqueeze": ("Horizontal stretch ST map; `squeeze` = anamorphic factor (2.0 = 2x).",
+    "anamorphic_unsqueeze": ("Horizontal stretch ST map; `squeeze` = anamorphic factor in percent (200 = 2x).",
                              "Unsqueeze anamorphic footage to its correct aspect.",
                              "none (generator → STMap)"),
-    "uv_transform": ("Zoom/pan ST map; `zoom` >1 zooms in, `panX/panY` shift in UV units.",
+    "uv_transform": ("Zoom/pan ST map; `zoom` >100 zooms in, `panX/panY` shift in percent of frame.",
                      "Reposition/scale a source through an STMap without a Transform.",
                      "none (generator → STMap)"),
     # color_grade (additions)
     "exposure": ("Multiplies by 2^`stops`.",
                  "Exposure adjustment in photographic stops.",
                  "Front 1"),
-    "contrast": ("Scales values around a `pivot`; `contrast` >1 increases.",
-                 "Add/reduce contrast about a chosen mid grey (0.18 scene-linear default).",
+    "contrast": ("Scales values around a `pivot`; `contrast` >100 increases.",
+                 "Add/reduce contrast about a chosen mid grey (`pivot` 18 = 0.18 scene-linear, the default).",
                  "Front 1"),
     "lift_gamma_gain": ("Master tonal grade: `gain` (mult), `lift` (offset), then `gamma`.",
                         "Primary grade of shadows/mids/highlights.",
@@ -2418,7 +2426,7 @@ DOCS = {
     "starfield": ("Procedural stars: space is tiled into `cellSize` cells, each hashed to place one star above `threshold`; animate `twinkle` to pulse them.",
                   "Star backgrounds, sparkle/glint fields, sci-fi skies.",
                   "none"),
-    "radar_sweep": ("Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings; animate `sweep` 0→2π.",
+    "radar_sweep": ("Rotating radar/oscilloscope sweep around Centre with an exponential afterglow trailing behind the line, plus faint range rings; animate `sweep` 0→360°.",
                     "Radar/sonar HUDs, sci-fi scanner overlays, oscilloscope looks.",
                     "none (uses Centre)"),
     # diagnostics
@@ -2456,7 +2464,7 @@ DOCS = {
     "point_grid": ("Dot-lattice generator: `spacing` px between dots, `dotR` radius, two-colour A→B (like checkerboard). matte = dot mask.",
                    "Alignment/registration grids, perforation/polka mattes, screentone base.",
                    "none (generator)"),
-    "zone_plate": ("`sin(r²)` Fresnel-ring test target around Centre (rings densen outward); `freq` is tiny because r² is large. Two-colour; matte = pattern.",
+    "zone_plate": ("`sin(r²)` Fresnel-ring test target around Centre (rings densen outward); `freq` sets ring density. Two-colour; matte = pattern.",
                    "Resolution/aliasing test chart, moiré reference, op-art texture.",
                    "none (uses Centre)"),
     # Tier 2 expansion — log curves
@@ -2489,13 +2497,13 @@ DOCS = {
                             "Bring over-range pixels back in range for a display/delivery clamp without hue shifts.",
                             "Front 1"),
     # Tier 2 expansion — matte math
-    "garbage_gradient_matte": ("Generator: a rotated linear gradient through Centre — `angle` (radians) direction, `offset` slides the edge, `feather` softens it. Result on RGB + Matte.",
+    "garbage_gradient_matte": ("Generator: a rotated linear gradient through Centre — `angle` (degrees) direction, `offset` slides the edge, `feather` softens it. Result on RGB + Matte.",
                                "Quick garbage matte — cut off a floor/ceiling/region without a roto shape.",
                                "none (uses Centre)"),
     "holdout_matte": ("`clamp(m1 - m1·m2·amount, 0, 1)` — matte A (Matte 1) held out by occluder B (Matte 2). Multiplicative, vs `matte_subtract`'s straight m1−m2.",
                       "Subtract an occluder's coverage from a layer's matte in a layered-render comp.",
                       "Matte 1 (A) + Matte 2 (B)"),
-    "matte_screen_multiply": ("Soft optical combine of two mattes: `mode` 1 = screen (a+b−ab, union), 0 = multiply (ab, intersection); blends between. Softer than `matte_or`/`matte_and`.",
+    "matte_screen_multiply": ("Soft optical combine of two mattes: `mode` 100 = screen (a+b−ab, union), 0 = multiply (ab, intersection); blends between. Softer than `matte_or`/`matte_and`.",
                               "Optical-feel union/intersection of two mattes where min/max read too hard.",
                               "Matte 1 + Matte 2"),
     "matte_falloff_ramp": ("Feathers a matte by remapping its own values — `smoothstep(lo, hi, m1)` shaped by `gamma`. NOT a blur (no gather): reshapes existing soft coverage only.",
@@ -2521,7 +2529,7 @@ DOCS = {
     "normal_renormalize": ("Restores a normal pass to unit length (`n/|n|`) after a resize/grade/lerp denormalised it; `flipG` flips green handedness (OpenGL↔DirectX).",
                            "Clean up a normal AOV before relighting — fix denormalised or wrong-handed normals.",
                            "Front 1 (normal pass, −1..1)"),
-    "normal_to_facing": ("Facing/rim ratio from a view-space normal pass (Front 1): `rim` 0=facing (toward camera), 1=rim (edges), `falloff` shapes it. Result on RGB + Matte.",
+    "normal_to_facing": ("Facing/rim ratio from a view-space normal pass (Front 1): `rim` 0=facing (toward camera), 100=rim (edges), `falloff` shapes it. Result on RGB + Matte.",
                          "Rim/edge mattes or a facing key when only a normal AOV (not P) is available.",
                          "Front 1 (view-space normal)"),
     "position_range_remap": ("Remaps a world/object P pass (Front 1) into 0..1 across a per-axis bbox `[min..max]`. Eats 6 vars (the bbox).",
@@ -2598,7 +2606,7 @@ EXPECTS = {
     "saturation": "scene-linear (Rec.709 luma weights)",
     "voxelize": _ANY,
     "exposure": _LINEAR,
-    "contrast": "scene-linear (pivot 0.18; use ~0.5 in display/log)",
+    "contrast": "scene-linear (pivot 18; use ~50 in display/log)",
     "lift_gamma_gain": "scene-linear, or your grading space",
     "white_balance": _LINEAR,
     "srgb_to_linear": "sRGB-encoded 0–1 in → linear out",
@@ -2671,9 +2679,9 @@ EXPECTS = {
     "starfield": _GEN, "radar_sweep": _GEN,
     # diagnostics
     "color_blindness": "linear RGB by the paper (Machado 2009); display-encoded sRGB works as the common QC approximation",
-    "exposure_zebra": "scene-linear / your working space (clip thresholds hi=1.0, lo=0.0 assume normalised values)",
+    "exposure_zebra": "scene-linear / your working space (clip thresholds hi=100, lo=0 = pixel values 1.0/0.0, assuming normalised values)",
     "gamut_clip": "scene-linear / your working space (negative + over-ceiling detection on raw channel values)",
-    "thin_lens_coc": "depth raw in (Matte 1); outputs a 0..maxBlur circle-of-confusion map (Raw/Data)",
+    "thin_lens_coc": "depth raw in (Matte 1); outputs a circle-of-confusion map clamped at `maxBlur`% (default 100 = data 0..1) (Raw/Data)",
     # Tier 1 expansion
     "cosine_palette": "any — the driver is a luma dot-product, so feed it whatever scalar you want mapped (depth, mask, value)",
     "false_color_exposure": "scene-linear (the 18% grey reference and log2 stop bands assume scene-linear luma)",
@@ -2778,7 +2786,7 @@ A **facing ratio** straight from a normal AOV — the dot of the (view-space) no
 axis, which here is just the **Z (blue) channel**. `fresnel_facing` does this from a P pass; this
 is for when you only have a normal pass.
 
-- `rim`=0 → facing (surfaces pointing at camera = white); `rim`=1 → rim (edges/grazing = white).
+- `rim`=0 → facing (surfaces pointing at camera = white); `rim`=100 → rim (edges/grazing = white).
 - `falloff` shapes the curve (a power) — raise it to tighten the rim to a thin edge.
 - Result is written to RGB **and** Matte. **Only valid for view/camera-space normals** — a
   world-space normal pass won't give a camera-relative facing. **Tag Raw/Data.**
@@ -2811,7 +2819,7 @@ the same 9 distances but with whichever one equals F1 **pushed up by 1000** (`d 
 expression blow-up. (Verified correct over 100k random cases.)
 
 ### Controls
-`scale` cell size, `seed` pattern (keyframe to drift), `jitter` 0=regular grid…1=random points,
+`scale` cell size, `seed` pattern (keyframe to drift), `jitter` 0=regular grid…100=random points,
 `edgeW` crack thickness. Grayscale (RGB + Matte), like `voronoi`.
 """,
     "voronoi_manhattan": """
@@ -2836,7 +2844,7 @@ A true **hexagonal (honeycomb) tiling**. It folds the plane onto a hex lattice b
 offset square grids and keeping whichever centre is nearer (the standard "Art of Code" hex trick),
 then draws the cell border from the hex edge-distance.
 
-- `hexSize` — hexagon size in px. `lineW` — border thickness (in hex units, ~0..0.2).
+- `hexSize` — hexagon size in px. `lineW` — border thickness (~0–20 useful range).
 - Two-colour: A = cell fill, B = border. `matte` = the border mask.
 - The square grids (`pattern_generators/`) had no hex option; this fills that gap. Per-cell IDs for
   randomised fills would need the cell centre (not exposed here) — this is the tiling/border look.
@@ -2884,8 +2892,8 @@ referencing the packed distances by swizzle keeps the nested `smin` from re-expa
 - `ringRadius` — radius of the ring the blobs sit on (px, from Centre).
 - `blobRadius` — size of each blob; raise it (or `k`) until neighbours merge into a continuous ring.
 - `k` — smooth-min blend radius: bigger = longer, gooier necks between blobs.
-- **`spin`** — rotates the whole ring. **Keyframe it** (0 → 1 = one full turn) for a rotating
-  metaball loop / loader animation.
+- **`spin`** — rotates the whole ring, in degrees. **Keyframe it** (0 → 360 = one full turn)
+  for a rotating metaball loop / loader animation.
 - Result on RGB + Matte — an organic ring matte or displacement source. Move the node **Centre** to
   reposition the ring. For hand-placed blobs instead of a ring, use `smin_metaballs`.
 """,
@@ -3021,11 +3029,11 @@ highlights) across luma `loThr`..`hiThr`, then each channel mixes toward grey (`
 ### Recipes
 | Goal | Move |
 |------|------|
-| Kill noisy chroma in the blacks | `satLow` ~0.3, leave `satHigh` 1.0 |
-| Tame electric highlights | `satHigh` ~0.5 (or use `highlight_desaturate`) |
-| Boost only midtones | raise both thresholds inward, `satLow`/`satHigh` 1.0, mid >1 |
+| Kill noisy chroma in the blacks | `satLow` ~30, leave `satHigh` 100 |
+| Tame electric highlights | `satHigh` ~50 (or use `highlight_desaturate`) |
+| Boost only midtones | raise both thresholds inward, `satLow`/`satHigh` 100, mid >100 |
 
-Defaults (`satLow`=`satHigh`=1.0) are identity. **Expects scene-linear** (Rec.709 luma weights).
+Defaults (`satLow`=`satHigh`=100) are identity. **Expects scene-linear** (Rec.709 luma weights).
 """,
     "highlight_desaturate": """
 ## Notes
@@ -3054,7 +3062,7 @@ else. `hue_preserving_clip` is a **fix** — it *rescales* the pixel back into r
 ## Notes
 
 A **procedural garbage matte** — a soft linear gradient you position and rotate, no roto shape
-needed. The transition is a line through the node **Centre**; `angle` (radians) sets its
+needed. The transition is a line through the node **Centre**; `angle` (degrees) sets its
 direction, `offset` slides it along the normal, `feather` sets the softness. Result is written to
 RGB **and** the Matte.
 
@@ -3077,7 +3085,7 @@ another. Result on RGB + Matte.
     "matte_screen_multiply": """
 ## Notes
 
-A **soft optical combine** of two mattes. `mode` 1 = **screen** (`A+B−AB`, an optical *union*),
+A **soft optical combine** of two mattes. `mode` 100 = **screen** (`A+B−AB`, an optical *union*),
 `mode` 0 = **multiply** (`A·B`, an *intersection*); values between blend the two.
 
 ### vs `matte_or` / `matte_and`
@@ -3184,7 +3192,7 @@ the cheapest way to make a depth pass, a mask, or a noise field *readable* as co
 | Want | Move |
 |------|------|
 | Thermal/heatmap of depth | wire depth (on Front 1), raise `tScale` to spread the band |
-| Slow the rainbow | lower `tScale` (e.g. 0.5) |
+| Slow the rainbow | lower `tScale` (e.g. 50) |
 | Shift which value is red | `tOffset` |
 
 Pair with `false_color_exposure` (discrete bands) when you need *readable stops* rather than a
@@ -3225,7 +3233,7 @@ field, luma) that's otherwise hard to read.
 - `w` — line softness. There's **no `fwidth`/derivative** here (no neighbour access), so the
   width is a fixed value in fract-space, not screen-constant — lines look slightly uneven where
   the field changes fast. That's the honest limit of a per-pixel contour.
-- `lineVal` — line brightness (1 = white over the plate, 0 = black).
+- `lineVal` — line brightness (100 = white over the plate, 0 = black).
 
 ### Use it
 Wire a **depth** or **height** pass to Front 1 to band it (drives off luminance). `matte`
@@ -3240,7 +3248,7 @@ stretch/squash, and the centre crosshair marks the optical centre.
 
 ### Controls
 - `gridN` — grid cells across the frame.
-- `lineW` — crosshair thickness (in normalised units).
+- `lineW` — crosshair thickness, in 1/1000ths of the frame (default 2).
 
 ### Workflow
 1. Load `uv_test_chart` as a generator.
@@ -3276,7 +3284,7 @@ multiplied onto Front 1.
 ### Controls
 - `falloff` — how fast it darkens, in pixels. Think of it like focal length: **larger =
   gentler** (a long lens vignettes less), smaller = heavier corners. Default 800.
-- `amount` — 0..1 mix of the vignette (0 = off, 1 = full cos⁴).
+- `amount` — 0–100 mix of the vignette (0 = off, 100 = full cos⁴).
 - Vignette is centred on the node **Centre**, so you can offset it (decentred lens, off-axis
   light pool).
 
@@ -3313,8 +3321,8 @@ radius, sweeping through the whole frequency range in one image. That's what mak
 sampling/aliasing artefacts (and beat into moiré against other grids or a screen).
 
 ### Controls
-- `freq` — ring density. **Tiny** by design (default 0.001) because `r²` is large; nudge with
-  Space+Drag.
+- `freq` — ring density (default 10; small moves change the pattern a lot because `r²` is
+  large).
 - Centred on the node **Centre**; two-colour A→B like the other pattern generators, `matte` =
   raw pattern.
 """,
@@ -3330,7 +3338,7 @@ panel** behaviour, or a Flame **secondary**, as one expression node you can keyf
 1. **Select** a soft slice of the colour wheel — a band centred on `centerHue`,
    `bandWidth` wide, with `soft` feathering the edges. Inside the band the weight is ~1,
    outside it is 0, and the `soft` zone ramps between them (so the grade blends instead of
-   hard-clipping). The band **wraps around the wheel**, so a `centerHue` near 0.0 catches
+   hard-clipping). The band **wraps around the wheel**, so a `centerHue` near 0° catches
    reds on both sides of the seam.
 2. **Grade** the selected pixels along three independent axes:
    - `dHue` — rotate the hue (luma-preserving, like `hue_rotate`, so it won't change
@@ -3347,20 +3355,20 @@ tangled three-channel inequality. In hue space it's just *a position on the whee
 width*. That's the whole reason this lives in `hsv_color/`.
 
 ### Hue reference
-`centerHue` is 0..1 around the wheel: **red 0.0, orange ~0.07, yellow ~0.15, green 0.33,
-cyan 0.5, blue 0.66, magenta 0.83.**
+`centerHue` is in degrees around the wheel: **red 0°, orange ~25°, yellow ~54°, green 118.8°,
+cyan 180°, blue 237.6°, magenta 298.8°.**
 
 ### Recipes
 | Goal | `centerHue` | The move |
 |------|-------------|----------|
-| Calm a too-vivid green spill on foliage | 0.33 | `dSat` -0.4 |
-| Make a daytime sky deeper blue | 0.6 | `dSat` +0.3, `dVal` -0.1 |
-| Warm skin tones | 0.07 | `dHue` +0.01, `dSat` +0.1 |
-| Turn a red car slightly orange | 0.0 | `dHue` +0.05 |
-| Knock back a distracting yellow sign | 0.15 | `dSat` -0.5, `dVal` -0.2 |
+| Calm a too-vivid green spill on foliage | 118.8 | `dSat` -40 |
+| Make a daytime sky deeper blue | 216 | `dSat` +30, `dVal` -10 |
+| Warm skin tones | 25.2 | `dHue` +3.6, `dSat` +10 |
+| Turn a red car slightly orange | 0 | `dHue` +18 |
+| Knock back a distracting yellow sign | 54 | `dSat` -50, `dVal` -20 |
 
 ### Practical notes
-- **Tune the selection first, grade second.** Crank `dSat` to an extreme (`+2` or `-1`) so
+- **Tune the selection first, grade second.** Crank `dSat` to an extreme (`+200` or `-100`) so
   the affected region is obvious, adjust `bandWidth`/`soft` until *only* the colour you want
   is moving, then dial the deltas back to taste.
 - **`soft` prevents banding** on gradients (skies, cheeks) — a hard band edge shows a seam.
@@ -3388,9 +3396,9 @@ brightness is held fixed — only chroma moves.
 ### Controls
 - `vibrance` — the smart lift (0 = off). Positive adds, negative pulls dull colours toward
   grey while sparing vivid ones.
-- `saturation` — a plain master multiply on top (1.0 = unchanged), if you also want a
+- `saturation` — a plain master multiply on top (100 = unchanged), if you also want a
   flat push.
-- `skinProtect` — 0..1, how strongly to spare the skin-hue band (~orange) so faces don't go
+- `skinProtect` — 0–100, how strongly to spare the skin-hue band (~orange) so faces don't go
   radioactive when you push everything else.
 
 ### Why use it
@@ -3422,22 +3430,22 @@ and a hue pushes some channels up and others down (a tint, not a brightness chan
 `balance` slides the luma pivot between the two regions.
 
 ### Controls
-- `shadowHue` / `highHue` — 0..1 hue of each tint (red 0.0, orange ~0.07, yellow ~0.15,
-  green 0.33, cyan 0.5, blue 0.66, magenta 0.83).
-- `shadowAmt` / `highAmt` — strength of each tint (start small, ~0.1).
-- `balance` — -0.5..0.5, shifts the shadow/highlight split point. Negative throws more of
+- `shadowHue` / `highHue` — hue of each tint in degrees of the wheel (red 0°, orange ~25°,
+  yellow ~54°, green ~120°, cyan 180°, blue ~240°, magenta ~300°).
+- `shadowAmt` / `highAmt` — strength of each tint (start small, ~10).
+- `balance` — -50..50, shifts the shadow/highlight split point. Negative throws more of
   the image into "highlight", positive into "shadow".
 
 ### Why use it
 It's the fastest way to put a cohesive colour personality on a plate: cool the shadows and
 warm the highlights for the modern blockbuster look, or push complementary hues for a
-stylised grade. Defaults are a gentle teal-blue shadow (`0.58`) / warm-orange highlight
-(`0.08`).
+stylised grade. Defaults are a gentle teal-blue shadow (`208.8°`) / warm-orange highlight
+(`28.8°`).
 
 ### Practical notes
-- **Keep amounts low.** 0.05–0.15 reads as a grade; higher reads as a colour cast.
-- **Complementary hues** (≈0.5 apart on the wheel) give the strongest, most filmic
-  separation — teal/orange is 0.5↔0.08, roughly opposite.
+- **Keep amounts low.** 5–15 reads as a grade; higher reads as a colour cast.
+- **Complementary hues** (≈180° apart on the wheel) give the strongest, most filmic
+  separation — teal/orange is 208.8°↔28.8°, roughly opposite.
 - **`balance` is your midtone protector** — slide it to keep the tint off the faces/midtones
   and concentrated in the deep shadows or bright highlights.
 - Works in your working/display space; the look depends on where your blacks and whites
@@ -3457,7 +3465,7 @@ brightness floor so dark, noisy, near-black pixels don't sneak in. The result is
 RGB **and** the Matte field, so you can use Result or OutMatte downstream.
 
 ### Controls
-- `satLow` / `satHigh` — the saturation window to keep (default `0.15..1.0` = "anything
+- `satLow` / `satHigh` — the saturation window to keep (default `15..100` = "anything
   reasonably colourful").
 - `soft` — feathers both edges of the window so the matte isn't binary.
 - `valMin` — brightness floor; raise it to reject dark regions whose hue/sat is unreliable.
@@ -3506,14 +3514,14 @@ the range without shifting the midpoint.
 ### The pivot is the whole game
 The pivot is the tone that doesn't move. Everything hinges on putting it where your "middle"
 actually is **in the current encoding**:
-- **scene-linear** → `0.18` (18% middle grey), the default.
-- **display / log / sRGB** → roughly `0.5`.
+- **scene-linear** → `pivot` `18` (= 0.18, 18% middle grey), the default.
+- **display / log / sRGB** → roughly `50`.
 
 Pick the wrong pivot and contrast also shifts overall brightness (the image gets darker or
 lighter as you add contrast), which usually isn't what you want.
 
 ### Practical notes
-- `contrast` > 1 increases, < 1 flattens, 1.0 is unchanged.
+- `contrast` > 100 increases, < 100 flattens, 100 is unchanged.
 - **No clamp** — strong contrast can drive values negative or super-white. Follow with
   `aov_clamp_negative` or a clamp if a downstream op can't take it.
 - Do contrast *after* exposure/white-balance so the pivot sits at the right level.
@@ -3537,7 +3545,7 @@ order baked in is `pow(value * gain + lift, 1/gamma)`.
   on the mids — that's the order the math applies and the order that converges fastest.
 - This is a luma-style master grade on all three channels equally; for a colour cast use
   `white_balance`, for a single-hue fix use `hsl_targeted`.
-- Defaults (`lift` 0, `gamma` 1, `gain` 1) are a no-op, so it's safe to drop in and dial.
+- Defaults (`lift` 0, `gamma` 100, `gain` 100) are a no-op, so it's safe to drop in and dial.
 """,
     "white_balance": """
 ## Notes
@@ -3548,7 +3556,7 @@ Multiplying each channel independently slides the image warm/cool/green/magenta.
 ### How to balance
 Find something that *should* be neutral grey/white in the shot, read its RGB, and set the
 gains to equalise the channels (raise the low channels or lower the high ones until R = G =
-B on that sample). A common convention is to leave green at 1.0 and trim red/blue around it.
+B on that sample). A common convention is to leave green at 100 and trim red/blue around it.
 
 ### Practical notes
 - **Scene-linear** for a physically correct white balance — a channel multiply models a
@@ -3696,8 +3704,9 @@ pass. Mostly a **diagnostic / look** tool: it makes the shape of a depth pass le
 glance, and doubles as a stylised contour effect.
 
 ### Practical notes
-- **Depth on Matte 1.** `spacing` and `lineWidth` are in **depth units**, so normalise first
-  (`depth_normalize`) or the lines bunch up / vanish at world-unit scales.
+- **Depth on Matte 1.** `spacing` is in **depth units** and `lineWidth` in **percent of a
+  depth unit** (100 = one unit), so normalise first (`depth_normalize`) or the lines bunch
+  up / vanish at world-unit scales.
 - Reduce `lineWidth` for fine lines; increase `spacing` for fewer of them.
 """,
     "depth_posterize": """
@@ -3767,12 +3776,12 @@ tint * exposure`. This is why you render in passes at all.
 ## Notes
 
 Multiplies the beauty by an **ambient-occlusion** pass, with controls to dial it in:
-`amount` blends from off (1.0) to full AO, `aoGamma` shapes the contact-shadow falloff.
+`amount` blends from off to full AO (default 100), `aoGamma` shapes the contact-shadow falloff.
 
 ### Practical notes
 - **Front 1 = beauty, Matte 1 = AO.** (AO rides on Matte 1, like depth.)
-- `amount` 0..1 is the "how dirty" knob — 0 disables it, 1 is full multiply.
-- `aoGamma` < 1 **deepens** the contact shadows, > 1 **lightens** them.
+- `amount` 0–100 is the "how dirty" knob — 0 disables it, 100 is full multiply.
+- `aoGamma` < 100 **deepens** the contact shadows, > 100 **lightens** them.
 - Multiply belongs in **scene-linear**; the AO pass itself is data (0..1 occlusion).
 """,
     "albedo_divide": """
@@ -3856,13 +3865,19 @@ of a key.
 ## Notes
 
 Extracts a coverage **matte for one object** from a single Cryptomatte layer (2 ranks), by
-matching its `id` hash. The no-roto way to pull any object the renderer tagged.
+matching its id hash. The no-roto way to pull any object the renderer tagged.
 
 ### Setup (important)
 - **Shuffle the crypto layer** so Front 1 = `(hash0, coverage0, hash1)` and Matte 1 =
   `coverage1`. The expression reads those exact slots.
-- **`id`** = the object's float32 hash from the Cryptomatte **manifest** (the metadata
-  list of name→hash). `tol` = relative match tolerance (leave tiny).
+- **The id is entered as four bytes.** Take the object's 8-hex-digit hash from the
+  Cryptomatte **manifest** (the metadata list of name→hash, e.g. `c5b51ede`), split it
+  into its four hex pairs, and type each pair as DECIMAL 0–255: `idByte1` = `c5` = 197,
+  `idByte2` = `b5` = 181, `idByte3` = `1e` = 30, `idByte4` = `de` = 222. A formula
+  rebuilds the exact float32 id from the bytes (`uintBitsToFloat`), bit-for-bit.
+  (Why bytes: Flame's variable fields hard-clamp typed values to ±5000, and raw float32
+  ids run to ±1e38 — they can't be typed directly.) `tol` = relative match tolerance
+  (leave tiny).
 - **The crypto pass MUST be read raw** — no resize, no filtering, no colour management.
   Cryptomatte stores object hashes *as pixel values*; any resample or grade corrupts them and
   the matte falls apart. This is the #1 cause of a broken crypto pull.
@@ -3881,7 +3896,8 @@ and sums their coverage — for clean anti-aliased and overlapping edges.
 ### Setup
 - **Front 1 / Matte 1 = layer A** `(hash0, cov0, hash1)` + `cov1`; **Front 2 / Matte 2 =
   layer B** `(hash2, cov2, hash3)` + `cov3` (two Shuffles).
-- `id` and `tol` work exactly as in the 2-rank version.
+- `idByte1-4` and `tol` work exactly as in the 2-rank version (type the id hash's four
+  hex pairs as decimal 0–255 — see `crypto_pick_2rank` for the worked example).
 
 ### When to use it over 2-rank
 Reach for 4-rank when a 2-rank pull **fringes**: fine hair, heavy motion blur, or
@@ -3902,14 +3918,14 @@ to the geometry through camera moves and never aliases.
 
 ### Setup
 - **Front 1 = the P-world pass** (`r = X, g = Y, b = Z` world position per pixel).
-- `cenR/cenG/cenB` = the **world XYZ of the sphere centre**. To find it, sample the P pass at
+- `cenX/cenY/cenZ` = the **world XYZ of the sphere centre**. To find it, sample the P pass at
   the spot you want to target and read the values. `prad` = radius in world units.
 
 ### Practical notes
 - **Read the P pass raw** — no colour management, no premult; the values *are* coordinates.
 - Output is a soft 0..1 ball (written to RGB **and** Matte) — drive a local grade/light with
   it, or `matte_and` it with an object alpha.
-- Keyframe `cenR/G/B` to fly the region of influence through the scene.
+- Keyframe `cenX/Y/Z` to fly the region of influence through the scene.
 """,
     "pmatte_rings": """
 ## Notes
@@ -3918,10 +3934,12 @@ Concentric **3D rings** (a sine of world distance) radiating from a world point 
 `pmatte_sphere`, but a repeating ripple instead of a single falloff.
 
 ### Practical notes
-- **Front 1 = P-world pass; `cenR/cenG/cenB` = centre in world XYZ** (read from the P pass).
-- `ringScale` sets the ring frequency (higher = tighter rings).
+- **Front 1 = P-world pass; `cenX/cenY/cenZ` = centre in world XYZ** (read from the P pass).
+- `ringScale` sets the ring frequency (higher = tighter rings). At the default 10, one ring
+  every ~63 world units — drag 1–100 to tune for your scene scale. For a **normalized 0..1
+  P input** (e.g. the synthetic `stmap` test) the distances are tiny, so type ~1000.
 - World-anchored, so the rings cling to the geometry — handy for **shockwaves / ripples /
-  energy pulses** emanating from a point. Keyframe `cenR/G/B` or `ringScale` to animate.
+  energy pulses** emanating from a point. Keyframe `cenX/Y/Z` or `ringScale` to animate.
 - Read the P pass raw.
 """,
     "pmatte_rays": """
@@ -3931,7 +3949,7 @@ A radial **fan of rays on the ground (X–Z) plane**, centred on a world point. 
 world X (`r1`) and Z (`b1`), so it's a top-down pattern — think a sunburst on the floor.
 
 ### Practical notes
-- **Front 1 = P-world pass; `cenR`/`cenB` = centre X/Z in world units.** (Y is ignored — the
+- **Front 1 = P-world pass; `cenX`/`cenZ` = centre X/Z in world units.** (Y is ignored — the
   pattern is constant up the vertical axis.)
 - `rays` = number of spokes.
 - Read the P pass raw. For rays in a different plane, you'd need a pass with the relevant two
@@ -3949,7 +3967,8 @@ multiplied together — which is exactly why it's **axis-aligned only**: there's
 
 ### Practical notes
 - **Front 1 = P-world pass; `cenR/cenG/cenB` = box centre in world XYZ; `boxSize` = half-
-  extent** (world units); `soft` = edge softness as a fraction of the extent.
+  extent** (all in percent of a world unit — 100 = 1.0); `soft` = edge softness as a
+  percentage of the extent.
 - Read the P pass raw. Great for a world-space garbage matte (isolate a room, a vehicle's
   bounding volume, a slab of the set).
 """,
@@ -4028,11 +4047,11 @@ A horizontal-stretch **ST map** to un-squeeze anamorphic footage back to its tru
 Outputs `red = U, green = V`; feed it to an STMap node.
 
 ### Practical notes
-- **`squeeze` = the anamorphic factor** (2.0 = a 2x squeeze, the classic anamorphic). Only the
-  horizontal axis is scaled; vertical passes through.
+- **`squeeze` = the anamorphic factor in percent** (200 = a 2x squeeze, the classic
+  anamorphic). Only the horizontal axis is scaled; vertical passes through.
 - **Tag the output Raw/Data** and STMap it onto the squeezed plate.
 - Reframe/refit after, since the unsqueeze changes the working width.
-- **For a plain unsqueeze a 2D Transform (x = squeeze × 100%) is the better tool** — sharper
+- **For a plain unsqueeze a 2D Transform (x scale % = the `squeeze` value) is the better tool** — sharper
   filtering, no map-precision risk (see the precision note below). Reach for this map when
   the unsqueeze is **composed with other UV math** (e.g. `lens_distort_map`) into a single
   map, so the footage is resampled only once.
@@ -4049,8 +4068,8 @@ same map keeps everything to a **single resample** and a single coordinate space
 stacking a separate Transform.
 
 ### Practical notes
-- **`zoom` > 1 zooms in**, < 1 out (centred). `panX`/`panY` shift in **UV units** (0..1 across
-  the frame), so 0.1 = a tenth of the width/height.
+- **`zoom` > 100 zooms in**, < 100 out (centred). `panX`/`panY` shift in **percent of frame**
+  (100 = the full width/height), so 10 = a tenth of the width/height.
 - **Tag the output Raw/Data** and STMap it onto the source.
 """ + _STMAP_NOTE,
     "noise_cells": """
@@ -4098,7 +4117,7 @@ natural-looking one: clouds, smoke, terrain, weathering.
 - `scale` = base feature size.
 - `lacunarity` = how much **frequency** rises each octave (~2.0 doubles it) — adds finer
   detail.
-- `persistence` = how much **amplitude** falls each octave (~0.5 halves it) — **lower =
+- `persistence` = how much **amplitude** falls each octave (~50 halves it) — **lower =
   smoother/softer, higher = rougher/grittier**.
 - `seed` = pattern + animation (keyframe to evolve).
 
@@ -4116,7 +4135,7 @@ cells. Gives cells, scales, cracks, stained-glass and caustic-like looks.
 ### Controls
 - `scale` = cell size in pixels.
 - `jitter` = how far feature points wander from a regular grid: **0 = perfectly regular
-  lattice, 1 = fully random** cells. Dial it for ordered-vs-organic.
+  lattice, 100 = fully random** cells. Dial it for ordered-vs-organic.
 - `seed` = pattern + animation (keyframe to evolve — points drift, cells reshape).
 
 ### Practical notes
@@ -4150,7 +4169,7 @@ turns it into a frame.
 box is `2*bx` × `2*by` pixels. Easy to mistake for full size.
 
 ### The `hollow` control
-`hollow` 0 = solid; as it rises toward 1 it **cuts a growing hole out of the middle while the
+`hollow` 0 = solid; as it rises toward 100 it **cuts a growing hole out of the middle while the
 outer edge stays fixed** — so you get a rectangular frame/border whose thickness shrinks
 inward as `hollow` increases. (Shared `_HOLLOW` mechanism across the SDF shapes.)
 
@@ -4195,7 +4214,7 @@ shared hollow control.
 ### Controls
 - `sides` = number of sides (3 = triangle, 5 = pentagon, 6 = hexagon…).
 - `radius` = circumradius (centre to vertex), in pixels.
-- `rot` = rotation in **radians** (so a full turn is `2*PI`).
+- `rot` = rotation in **degrees** (so a full turn is 360).
 - `hollow` 0 = solid → cuts an inward hole (frame/outline); `soft` = edge feather.
 
 ### Practical notes
@@ -4215,10 +4234,10 @@ The pattern is a 0..1 mask blended `mix(A, B, pattern)` per channel: **colour A*
 (default black, where the pattern = 0) → **colour B** `bR/bG/bB` (default white, where it = 1).
 Defaults reproduce the original greyscale; set all three of a colour equal for a
 luminance-only look. **OutMatte carries the raw 0..1 pattern**, regardless of the colours.
-(Colour fields step in tenths — hold **Space + Drag** for finer values.)
+(Colour values run 0–100 per channel.)
 
 ### Practical notes
-- `radius` = falloff radius in px; `softness` 0 = hard-edged circle, 1 = smooth falloff all
+- `radius` = falloff radius in px; `softness` 0 = hard-edged circle, 100 = smooth falloff all
   the way from centre. **Centre** positions it.
 - The go-to for vignettes, spotlight masks, and soft radial holdouts.
 """,
@@ -4228,8 +4247,7 @@ luminance-only look. **OutMatte carries the raw 0..1 pattern**, regardless of th
 **Concentric rings** (`sin` of distance) around the node's **Centre**.
 
 ### Practical notes
-- `freq` sets ring spacing — it's **small** (0.05 default), so hold **Space + Drag** for
-  hundredths when tuning.
+- `freq` sets ring spacing (default 5; higher = tighter rings).
 - Two colours: `aR/aG/aB` (pattern 0) → `bR/bG/bB` (pattern 1), default black→white; OutMatte
   carries the raw pattern. (See `radial_ramp` notes.)
 - For rings that **expand over time**, use `pulse_rings` instead.
@@ -4240,7 +4258,7 @@ luminance-only look. **OutMatte carries the raw 0..1 pattern**, regardless of th
 A **radial sunburst** — `rays` spokes via `atan` around the node's **Centre**.
 
 ### Practical notes
-- `rays` = number of spokes; `rot` = rotation in **radians**.
+- `rays` = number of spokes; `rot` = rotation in **degrees**.
 - Two colours `aR/aG/aB`→`bR/bG/bB` (default black→white), raw pattern on OutMatte.
 - `rot` is a **static** angle — for a spinning version use `spin_rays`.
 """,
@@ -4296,7 +4314,7 @@ keyframed `t`.
 The node has **no time/frame variable**, so `t` is a **keyframed variable** that acts as the
 clock. It ships as a 2-key channel (frame 1 → 0, frame 100 → end); **scrub frames 1–100** to
 see it move. Edit those two keys to change **speed** (steeper) or **length** (move the end
-frame). Here `t` runs 0 → 2 = two full cycles over the range.
+frame). Here `t` runs 0 → 200 = two full cycles over the range (100 = one cycle).
 
 ### Practical notes
 - `wavelength` = band period in pixels.
@@ -4309,7 +4327,7 @@ A **scrolling triangle wave** — a linear up/down ramp instead of a sine, so th
 straight-sided with sharp peaks and troughs.
 
 ### Practical notes
-- `wavelength` = period (px); `t` is the keyframed clock (0 → 2 over frames 1–100; edit the
+- `wavelength` = period (px); `t` is the keyframed clock (0 → 200 over frames 1–100; edit the
   keys for speed/length — see `wave_sine`).
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte.
 """,
@@ -4320,7 +4338,7 @@ straight-sided with sharp peaks and troughs.
 gradient).
 
 ### Practical notes
-- `wavelength` = stripe period (px); `t` is the keyframed clock (0 → 2 over frames 1–100;
+- `wavelength` = stripe period (px); `t` is the keyframed clock (0 → 200 over frames 1–100;
   edit keys for speed/length — see `wave_sine`).
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte. Uses: shutters, barcodes,
   hard-edged wipes, blink patterns.
@@ -4332,7 +4350,7 @@ A **scrolling sawtooth** — a repeating 0 → 1 ramp that snaps back. Great as 
 driver** (a value that cycles linearly) as well as a visible ramp.
 
 ### Practical notes
-- `wavelength` = period (px); `t` is the keyframed clock (0 → 2 over frames 1–100; edit keys
+- `wavelength` = period (px); `t` is the keyframed clock (0 → 200 over frames 1–100; edit keys
   for speed/length — see `wave_sine`).
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte.
 """,
@@ -4344,7 +4362,7 @@ animated cousin of `rings`.
 
 ### Practical notes
 - Centred on the node's **Centre** control; `wavelength` = ring spacing (px). Motion comes
-  from the keyframed `t` (0 → 2 over frames 1–100), which advances the phase so rings march
+  from the keyframed `t` (0 → 200 over frames 1–100), which advances the phase so rings march
   outward — edit the keys for speed/length (see `wave_sine`).
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte.
 """,
@@ -4355,9 +4373,9 @@ A **rotating sunburst** — `rays` spokes turning around the node's **Centre**. 
 cousin of `rays`.
 
 ### One turn by default
-Its `t` uses the **one-cycle** keyframe (0 → 1 over frames 1–100), and `t` 0→1 maps to exactly
+Its `t` uses the **one-cycle** keyframe (0 → 100 over frames 1–100), and `t` 0→100 maps to exactly
 **one full 360° rotation** — so the default spins once across the range. Move the end key past
-1 for more turns (or below for a partial sweep); reverse the keys to spin the other way.
+100 for more turns (or below for a partial sweep); reverse the keys to spin the other way.
 
 ### Practical notes
 - `rays` = spoke count; Centre positions the hub.
@@ -4371,9 +4389,9 @@ A **hard floor on the matte**: any alpha below `thresh` drops to 0; the rest kee
 RGB passes through untouched (it only rewrites alpha).
 
 ### The default crushes the noise floor
-With `thresh` 0.1, faint low-level alpha (grain lift, compression haze, stray speckle) drops
+With `thresh` 10, faint low-level alpha (grain lift, compression haze, stray speckle) drops
 to 0 while real edges and solids pass through. **Raise `thresh`** to bite deeper — all the
-way to 1.0 for a "core / solids only" crunch that keeps just the fully-opaque pixels and
+way to 100 for a "core / solids only" crunch that keeps just the fully-opaque pixels and
 strips every semi-transparent edge.
 
 ### Practical notes
@@ -4524,16 +4542,16 @@ Inverts the matte (`1 - m1`) — flips inside and outside.
 **Lift / gamma / gain** on the matte, clamped — the same convention as `lift_gamma_gain`
 (`pow(max(m1 * gain + lift, 0), 1/gamma)`), so it behaves consistently with the RGB grade.
 - `lift` — raises the black floor of the matte (offset; lifts empty areas).
-- `gamma` — shifts the midpoint: `>1` spreads/opens the edge (brighter mids), `<1` chokes it.
+- `gamma` — shifts the midpoint: `>100` spreads/opens the edge (brighter mids), `<100` chokes it.
 - `gain` — scales density (multiply).
 
-Tightens or opens a matte's edge; defaults (`lift 0 / gamma 1 / gain 1`) are neutral (pass-through).
+Tightens or opens a matte's edge; defaults (`lift 0 / gamma 100 / gain 100`) are neutral (pass-through).
 """,
     "despill_green": """
 ## Notes
 
 **Green-screen despill** — clamps the green channel to no more than the average of red and
-blue (`min(g, (r+b)/2)`), the standard suppression. `spill` blends from 0 (off) to 1 (full).
+blue (`min(g, (r+b)/2)`), the standard suppression. `spill` blends from 0 (off) to 100 (full).
 
 ### Practical notes
 - Removes green contamination on edges and transmissive areas before/after keying; red and
@@ -4544,7 +4562,7 @@ blue (`min(g, (r+b)/2)`), the standard suppression. `spill` blends from 0 (off) 
 ## Notes
 
 **Blue-screen despill** — clamps the blue channel to no more than the average of red and
-green (`min(b, (r+g)/2)`), the standard suppression. `spill` blends from 0 (off) to 1 (full).
+green (`min(b, (r+g)/2)`), the standard suppression. `spill` blends from 0 (off) to 100 (full).
 
 ### Practical notes
 - Removes blue contamination on edges and transmissive areas before/after keying; red and
@@ -4555,7 +4573,7 @@ green (`min(b, (r+g)/2)`), the standard suppression. `spill` blends from 0 (off)
 ## Notes
 
 **Saturation grade** — `mix(luma, colour, sat)` per channel using Rec.709 luma. `sat` 0 =
-greyscale, 1 = unchanged, > 1 = boosted (can clip), < 1 desaturates toward grey.
+greyscale, 100 = unchanged, > 100 = boosted (can clip), < 100 desaturates toward grey.
 
 ### Practical notes
 - **Luma weights are Rec.709** — correct in scene-linear, approximate elsewhere.
@@ -4607,16 +4625,17 @@ green, V on blue**.
 (H on red, S on green, V on blue, i.e. the output of `rgb_to_hsv`), not a picture. It exists
 to demonstrate what becomes trivial once hue/sat/value are ordinary channels:
 
-- `hueShift` — **additive hue rotation that wraps for free** (`fract`, matching the decoder):
-  0.5 flips every colour to its complement, small values nudge a cast around the wheel.
-- `satGain` × `satGamma` — gain scales saturation; **gamma contours it**: `satGamma` > 1
+- `hueShift` — **additive hue rotation that wraps for free** (`fract`, matching the decoder),
+  in degrees: 180° flips every colour to its complement, small values nudge a cast around the
+  wheel.
+- `satGain` × `satGamma` — gain scales saturation; **gamma contours it**: `satGamma` > 100
   drains weakly-coloured pixels to grey while fully-saturated ones keep their punch
   (a per-pixel "saturation soft-knee" with no RGB-space equivalent — `vibrance` is the
   closest single-node cousin).
 - `valGain` × `valGamma` — a brightness gain + gamma applied to V only, so hue and
   saturation are mathematically untouched (unlike an RGB gamma, which shifts saturation).
 
-Neutral defaults (`hueShift` 0 / gains and gammas 1) make it a pass-through.
+Neutral defaults (`hueShift` 0° / gains and gammas 100) make it a pass-through.
 
 ### Practical notes
 - S is clamped to 0..1 on output — over-range saturation would make `hsv_to_rgb`
@@ -4632,8 +4651,8 @@ Neutral defaults (`hueShift` 0 / gains and gammas 1) make it a pass-through.
     "hue_rotate": """
 ## Notes
 
-**Global hue rotation** — spins every colour around the wheel by a fixed amount; `hue` 0..1 =
-one full turn, positive values rotating red → green → blue. Uses a luma-preserving rotation
+**Global hue rotation** — spins every colour around the wheel by a fixed amount; `hue` is in
+degrees (360° = one full turn), positive values rotating red → green → blue. Uses a luma-preserving rotation
 matrix (Rec.709 weights, no HSV decode), so **brightness is unchanged**.
 
 ### Practical notes
@@ -4648,9 +4667,9 @@ The **hue qualifier**: a matte that's white where a pixel's hue is near `keyHue`
 saturation clears `satMin`, black elsewhere. Written to RGB **and** the Matte.
 
 ### Controls
-- `keyHue` = target hue (0..1: red 0.0, green 0.33, blue 0.66…); `tol` = band half-width;
-  `soft` = edge feather; `satMin` = saturation floor that **rejects greys** (whose hue is
-  meaningless/unstable).
+- `keyHue` = target hue in degrees (0–360°: red 0°, green 120°, blue 240°…); `tol` = band
+  half-width and `soft` = edge feather (both also in degrees); `satMin` = saturation floor
+  that **rejects greys** (whose hue is meaningless/unstable).
 
 ### Practical notes
 - Quick key by colour (greens, skies, skin). Its saturation-axis sibling is `sat_matte`;
@@ -4663,8 +4682,8 @@ saturation clears `satMin`, black elsewhere. Written to RGB **and** the Matte.
 `dstHue` (luma-preserving), passing everything outside the band through untouched.
 
 ### Controls
-- `srcHue` = the colour to change, `dstHue` = what to change it to; `tol` = band half-width,
-  `soft` = edge feather.
+- `srcHue` = the colour to change, `dstHue` = what to change it to (hue angles in degrees,
+  0–360°); `tol` = band half-width, `soft` = edge feather (both also in degrees).
 
 ### Practical notes
 - This is the **`dHue`-only special case** of `hsl_targeted` (which also gives saturation and
@@ -4712,9 +4731,10 @@ familiar Mandelbrot look unchanged.
 
 ### Output (`gain` / `gamma`)
 **Grayscale** — the escape value written to RGB **and** Matte (via `_solid`). Two shaping
-controls ride on it, both default `1.0` (so the default look is the raw value):
-- **`gamma`** curves the bands — `>1` darkens the mids and pushes more area to black
-  (crisper edges), `<1` lifts them (more glow).
+controls ride on it, both default `100` (= a neutral 1.0 in the maths, so the default look
+is the raw value):
+- **`gamma`** curves the bands — `>100` darkens the mids and pushes more area to black
+  (crisper edges), `<100` lifts them (more glow).
 - **`gain`** scales overall brightness after the curve (the result is re-clamped to 0..1).
 
 Order is `clamp(pow(escape, gamma) * gain, 0, 1)`. Tint downstream, or drive a mask off the Matte.
@@ -4735,13 +4755,13 @@ that constant morphs the whole shape — which is the fun part.
 **Keyframe them** to animate a continuously-morphing fractal. Good values to try:
 | `cRe` | `cIm` | Look |
 |-------|-------|------|
-| -0.8 | 0.156 | default — connected, dragon-ish |
-| -0.4 | 0.6 | spiral arms |
-| 0.285 | 0.01 | dense, near-circular |
-| -0.70176 | -0.3842 | classic "rabbit" |
-| -0.835 | -0.2321 | lightning / dendrite |
+| -80 | 15.6 | default — connected, dragon-ish |
+| -40 | 60 | spiral arms |
+| 28.5 | 1 | dense, near-circular |
+| -70.176 | -38.42 | classic "rabbit" |
+| -83.5 | -23.21 | lightning / dendrite |
 
-Animate a small loop (e.g. `cRe` -0.8→-0.7→-0.8 over 100 frames) for a breathing morph.
+Animate a small loop (e.g. `cRe` -80→-70→-80 over 100 frames) for a breathing morph.
 
 ### Same shallow caveat
 Like `mandelbrot`, this is **8 total iterations** (the 4-formula chain expands ~8x per
@@ -4750,9 +4770,9 @@ texture/animation tool, not a deep renderer.
 
 ### Output (`gain` / `gamma`)
 **Grayscale** — the escape value written to RGB **and** Matte (via `_solid`). As in
-`mandelbrot`, `gamma` curves the bands (`>1` darkens mids / crisper, `<1` lifts / more glow)
-and `gain` scales brightness after; both default `1.0`, order `clamp(pow(escape, gamma) *
-gain, 0, 1)`. Tint downstream or mask off the Matte. Pan/zoom via node **Centre** + `zoom`.
+`mandelbrot`, `gamma` curves the bands (`>100` darkens mids / crisper, `<100` lifts / more
+glow) and `gain` scales brightness after; both default `100`, order `clamp(pow(escape, gamma)
+* gain, 0, 1)`. Tint downstream or mask off the Matte. Pan/zoom via node **Centre** + `zoom`.
 """,
     "burning_ship": """
 ## Notes
@@ -4778,7 +4798,7 @@ distort and morph the silhouette; leave them at `(0,0)` for the familiar look.
 
 ### Output / downstream (`gain` / `gamma`)
 **Grayscale** via `_solid` — escape value to RGB **and** Matte (the Matte masks). As in
-`mandelbrot`, `gamma` curves the bands and `gain` scales brightness after, both default `1.0`
+`mandelbrot`, `gamma` curves the bands and `gain` scales brightness after, both default `100`
 (`clamp(pow(escape, gamma) * gain, 0, 1)`). Identical workflow to `mandelbrot`. Blur
 downstream if the bands read too hard.
 """,
@@ -4802,8 +4822,8 @@ the circle), `green` the normalised radius. The result is the classic **tiny-pla
 mirror-ball / 360-reframe** unwrap-rewrap.
 
 ### Controls
-- **`twist`** rotates the angular axis (radians) — spins the planet.
-- **`zoom`** scales the radius — `>1` pulls the horizon in, `<1` pushes it out.
+- **`twist`** rotates the angular axis (degrees) — spins the planet.
+- **`zoom`** scales the radius — `>100` pulls the horizon in, `<100` pushes it out.
 - Aspect-corrected (Y normalised by height/width) so the circle stays round at any res.
 """ + _STMAP_NOTE,
     "kaleidoscope_map": """
@@ -4820,7 +4840,7 @@ plate through that folded coordinate field, giving the mirror-symmetry kaleidosc
 
 ### Controls
 - **`segments`** = number of mirrored wedges (6 default).
-- **`rot`** = rotation of the fold (radians) — spin it for an animated kaleidoscope.
+- **`rot`** = rotation of the fold (degrees) — spin it for an animated kaleidoscope.
 - Drag **Centre** to move the pivot. Keyframe `rot` for motion.
 """ + _STMAP_NOTE,
     "lens_distort_map": """
@@ -4838,7 +4858,7 @@ Output tagged **Raw/Data** — colour-managing a coordinate map corrupts it.
   pixel-exact — match coefficients carefully and check on a grid.
 
 ### Controls
-- **`squeeze`** = anamorphic X scale (2.0 = a 2x squeeze). Use Centre to set the optical centre.
+- **`squeeze`** = anamorphic X scale (200 = a 2x squeeze). Use Centre to set the optical centre.
 - Aspect-corrected so distortion stays isotropic at any resolution.
 
 ### Typical job
@@ -4858,7 +4878,7 @@ scaled by **`corruption`**. Each block jumps as a unit, so the STMap tears the p
 displaced rectangles — a corrupted-codec / datamosh look.
 
 ### Controls
-- **`corruption`** 0..1 — the trigger. **Keyframe it** (e.g. 0 → 0.8 → 0 over a few frames) so
+- **`corruption`** 0–100 — the trigger. **Keyframe it** (e.g. 0 → 80 → 0 over a few frames) so
   the glitch pops in and out; at 0 the map is identity (no displacement).
 - **`blockSize`** = block size in pixels (smaller = finer shredding).
 - **`seed`** reshuffles which way each block jumps — keyframe it to re-randomise per frame.
@@ -4877,7 +4897,7 @@ wobble independently — the organic shimmer of hot air or water refraction.
 ### Controls
 - **`seed`** — **keyframe this to animate the shimmer** (the node has no time variable; the seed
   offset into the noise field is how you get motion).
-- **`amp`** = displacement strength (UV units; 0.03 default ≈ a few percent of the frame).
+- **`amp`** = displacement strength in percent of the frame (default 3).
 - **`scale`** = feature size, **`lacunarity`**/**`persistence`** shape the fbm octaves.
 """ + _STMAP_NOTE,
     "coc_from_depth": """
@@ -4899,7 +4919,7 @@ only computes the amount (no neighbour sampling is possible here).
 ### Controls
 - **`focusDepth`** = the depth value held in focus (match your depth pass's units/scale).
 - **`focusRange`** = how far from focus before reaching max blur.
-- **`maxBlur`** = output scale (0..1) — set so it matches your blur node's expected amount range.
+- **`maxBlur`** = output scale (0–100) — set so it matches your blur node's expected amount range.
 - Tag the output **Raw/Data** (it's a control map, not an image).
 """,
     "chromatic_aberration_map": """
@@ -4913,7 +4933,7 @@ A single ST map can only carry **one** source UV, but chromatic aberration needs
 channels sampled at **different** radii. Two clean ways to wire it:
 
 1. **Per-channel (most accurate):** this map carries the **red channel's** distorted UV (scaled
-   by `1 + amount`). Build **green** with `amount = 0` (identity) and **blue** with `-amount`,
+   by `1 + amount/100`). Build **green** with `amount = 0` (identity) and **blue** with `-amount`,
    STMap each colour channel of the plate separately, then recombine — R sampled wide, B sampled
    tight. Since the green map is the identity you can skip its STMap and take green straight
    from the plate: two maps, two STMaps. **Warping the whole plate with just this one map does
@@ -4927,7 +4947,7 @@ channels sampled at **different** radii. Two clean ways to wire it:
    strongest at the edges and zero at the optical centre.
 
 ### Controls
-- **`amount`** = radial divergence (0.02 default). Use **Centre** as the optical centre.
+- **`amount`** = radial divergence in percent (2 default). Use **Centre** as the optical centre.
 """ + _STMAP_NOTE,
     # --- control ---
     "painted_grade": """
@@ -4942,10 +4962,11 @@ from a single node, with no tracked mattes or stacked secondaries.
 Build Front 2 in Paint, roto, a ramp, or another Pixel Expression. Each channel is a
 **0..1 control, 0.5 = neutral**:
 - **red (r2)** → local **exposure**: 0.5 = no change, >0.5 brightens, <0.5 darkens (`exp2`,
-  so it's symmetric in stops). `expRange` sets the stops at the 0/1 extremes.
+  so it's symmetric in stops). `expRange` sets the stops at the 0/1 extremes (100 = one stop;
+  default 200 = ±2 stops).
 - **green (g2)** → local **hue shift**: 0.5 = no rotation; the rotation is luma-preserving
-  (same matrix as `hue_rotate`), so it won't change brightness. `hueRange` = full turns at the
-  extremes.
+  (same matrix as `hue_rotate`), so it won't change brightness. `hueRange` sets the swing at the
+  extremes (100 = one full turn).
 - **blue (b2)** → local **saturation**: 0.5 = no change, 1.0 = more vivid, 0.0 = toward grey
   (mix around Rec.709 luma). `satRange` scales the push.
 
@@ -5030,7 +5051,7 @@ matte.
 
 ### The two outputs
 - **RGB:** the beauty (Front 1) blended toward a tint (`tintR/G/B`) by depth, strength
-  `strength`. Default `strength = 1.0` shows the cool depth tint on load; set it to 0 to
+  `strength`. Default `strength = 100` shows the cool depth tint on load; set it to 0 to
   pass the beauty through untouched.
 - **Matte:** `smoothstep(near, far, m1)` — a soft 0..1 isolation of the depth range between
   `near` and `far`. This is computed **independently** of the RGB grade.
@@ -5053,7 +5074,7 @@ shrink to tiny dots (reads as light), exactly like print. Output is two-colour, 
 to black ink on white paper.
 
 ### How it works
-1. Pixel coordinates are rotated by `angle` (radians) so the dot grid can sit at the
+1. Pixel coordinates are rotated by `angle` (degrees) so the dot grid can sit at the
    traditional ~15-45 degree screen angle instead of square-on.
 2. `mod(coords, cell)` folds everything into one cell; the dot is the SDF of a circle whose
    radius is `0.5 * cell * sqrt(1 - luma)` (the `sqrt` makes ink *area* roughly linear in
@@ -5063,12 +5084,12 @@ to black ink on white paper.
 
 ### Controls
 - `cell` — dot pitch in pixels. Smaller = finer screen.
-- `angle` — screen rotation in radians (~0.4 ≈ 23 deg is a good print angle).
+- `angle` — screen rotation in degrees (~23° is a good print angle).
 - `aR/aG/aB` (ink) and `bR/bG/bB` (paper) — the two tones. Default is ink black / paper
   white; swap them or set a colour for duotone (e.g. ink = deep blue on cream paper).
 
 ### Recipes
-- **Comic halftone:** `cell` 6-10, `angle` 0.4, leave colours black/white.
+- **Comic halftone:** `cell` 6-10, `angle` ~23, leave colours black/white.
 - **Pop-art duotone:** set ink to a saturated magenta and paper to pale yellow.
 - **Animated reveal:** keyframe `cell` from large to 1 to dissolve the dot-screen into the
   full image.
@@ -5121,7 +5142,7 @@ pixels are crossed by progressively more hatching.
 
 ### Controls
 - `spacing` — pixels between hatch lines. Smaller = finer, denser pen.
-- `lineW` — 0..1 line weight / softness (how fat each stroke is relative to the gap).
+- `lineW` — 0–100 line weight / softness (how fat each stroke is relative to the gap).
 - `aR..bB` — ink and paper colours (default black ink on white paper).
 
 ### Notes
@@ -5149,15 +5170,15 @@ subtle "this is on a monitor" cue to full retro grunge.
   native 1-pixel-per-stripe look.
 - **Vignette** — radial darkening from frame centre, strength `vignette`.
 - **Rolling bar** — a soft bright band whose vertical position is the **keyframed** `roll`
-  variable (0..1 = one full pass up the frame). Animate it for the drifting-hold-bar look.
+  variable (0–100 = one full pass up the frame). Animate it for the drifting-hold-bar look.
 
 ### Controls
-- `scanDepth` / `maskDepth` / `vignette` — 0..1 strength of each effect (set any to 0 to
+- `scanDepth` / `maskDepth` / `vignette` — 0–100 strength of each effect (set any to 0 to
   disable it).
 - `scanFreq` — scanline pitch (higher = finer lines).
 - `scale` — phosphor-stripe width in px (default 3). `1` = the original hairline mask; larger =
   chunkier, more obvious RGB stripes.
-- `roll` — **keyframe this** 0->1 over your shot to make the bright bar crawl. Default is
+- `roll` — **keyframe this** 0->100 over your shot to make the bright bar crawl. Default is
   one pass over frames 1-100; rescale to taste.
 
 ### Notes
@@ -5278,9 +5299,9 @@ hue cycles through the spectrum. Here the optical path is faked as a function of
   as a mask to comp the iridescence over something.
 
 ### Practical notes
-- `scale` sets how tightly the bands ring (try 0.001–0.02); `thickness` multiplies it, so it's
+- `scale` sets how tightly the bands ring (try 10–200); `thickness` multiplies it, so it's
   a second, more "physical" knob (thicker film = more, finer rings).
-- **`shift` is the keyframed clock** (0 → 1 over frames 1–100 = one full rainbow cycle) — scrub
+- **`shift` is the keyframed clock** (0 → 100 over frames 1–100 = one full rainbow cycle) — scrub
   to roll the colours outward. Edit the two keys for speed/length; reverse them to roll inward.
 - Tag it Raw/Data-ish — it's a generated look, not scene-linear light. Screen/add it over a
   surface for an oil-slick comp.
@@ -5303,7 +5324,7 @@ meets a trough).
 ### Practical notes
 - `srcX` = horizontal separation of the second source (set to 0 to collapse onto a single source
   = plain concentric rings; widen for a finer interference lattice).
-- **`phase` is the keyframed clock** (0 → 4π over frames 1–100 = two full ripple cycles) — scrub
+- **`phase` is the keyframed clock** (0 → 720° over frames 1–100 = two full ripple cycles) — scrub
   to make the wavefronts travel outward.
 - Two colours `aR/aG/aB`→`bR/bG/bB` (default black→white); raw field on OutMatte. Uses: caustic
   refs, energy fields, sonar interference.
@@ -5323,9 +5344,9 @@ photographing a CRT or a striped shirt, here made on purpose.
   rotation is baked); the frequency mismatch is what drives the moiré anyway.
 
 ### Practical notes
-- Keep `freqA` and `freqB` **close** (e.g. 0.08 vs 0.085) — the closer they are, the wider and
+- Keep `freqA` and `freqB` **close** (e.g. 8 vs 8.5) — the closer they are, the wider and
   slower the moiré bands.
-- Nudge `freqA`/`freqB` by hundredths to "tune" the pattern; keyframe one for a living,
+- Nudge `freqA`/`freqB` by ones (or finer) to "tune" the pattern; keyframe one for a living,
   breathing moiré.
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte. Uses: op-art, interference/aliasing
   FX, screen-artefact looks.
@@ -5350,9 +5371,9 @@ cell, the field is stable when you scrub (only the twinkle moves).
   small round dot.
 
 ### Practical notes
-- `cellSize` = average star spacing (px); `threshold` (0..1) = density (higher = sparser);
+- `cellSize` = average star spacing (px); `threshold` (0–100) = density (higher = sparser);
   `brightness` scales them all.
-- **`twinkle` is the keyframed clock** (0 → 1 over frames 1–100 = one twinkle cycle); each star
+- **`twinkle` is the keyframed clock** (0 → 100 over frames 1–100 = one twinkle cycle); each star
   pulses on its own `h.x` phase so they don't blink in unison.
 - One star per cell by construction — drop `cellSize` for a denser sky. RGB carries a subtle
   hash tint; OutMatte is the clean star mask (good for glow/comp).
@@ -5372,8 +5393,8 @@ phosphor afterglow that fades the further behind the line you are, over faint ra
   combined brightness.
 
 ### Practical notes
-- **`sweep` is the keyframed clock** (0 → 2π over frames 1–100 = one full revolution) — scrub to
-  spin it. Reverse the keys to sweep the other way; extend past 2π for multiple turns.
+- **`sweep` is the keyframed clock** (0 → 360° over frames 1–100 = one full revolution) — scrub to
+  spin it. Reverse the keys to sweep the other way; extend past 360° for multiple turns.
 - `decay` sets afterglow length (higher = shorter, tighter trail); `ringFreq` sets range-ring
   spacing. Recolour via `glowR/glowG/glowB`.
 - Generated look (tag Raw/Data). Screen it over a HUD/background; OutMatte drives glow or comps
@@ -5401,7 +5422,7 @@ arrays or branches — and each output channel is a single `dot()` against `w`.
 
 ### Controls
 - `type` picks the deficiency (round to 0/1/2; the step thresholds are at 0.5 and 1.5).
-- `amount` 0..1 blends original→full simulation (handy for an A/B nudge).
+- `amount` 0–100 blends original→full simulation (handy for an A/B nudge).
 
 ### Practical notes
 - **Colour space:** the Machado matrices are **derived in linear RGB**. Many tools (Chrome
@@ -5418,8 +5439,9 @@ without changing the underlying pixels you grade against.
 
 ### How it works
 - Clipping is detected on the **per-channel max**, `chmax = max(r,g,b)`: at or above `hi`
-  (default 1.0) the pixel is "over" → **red** stripes; at or below `lo` (default 0.0) it is
-  "under" → **blue** stripes; everything between passes through untouched.
+  (default 100, i.e. a pixel value of 1.0) the pixel is "over" → **red** stripes; at or below
+  `lo` (default 0) it is "under" → **blue** stripes; everything between passes through
+  untouched.
 - The stripe pattern is `step(0.0, sin((x + y) * freq + phase))` — a hard diagonal hatch.
   `freq` sets the stripe pitch; **`phase` is keyframable**, so animate it to make the stripes
   crawl (a moving hatch is easier to spot than a static one).
@@ -5442,13 +5464,14 @@ through a comp.
 
 ### How it works
 - **Negative** (`min(r,g,b) < 0`) → tinted **magenta** (1,0,1).
-- **Over-ceiling** (`max(r,g,b) > ceiling`, default 1.0) → tinted **yellow** (1,1,0).
+- **Over-ceiling** (`max(r,g,b) > ceiling`, default 100 = a pixel value of 1.0) → tinted
+  **yellow** (1,1,0).
 - In-range pixels pass through. Negative wins where a pixel is both.
-- `tint` 0..1 sets how strongly the warning colour replaces the pixel (1.0 = solid flag,
+- `tint` 0–100 sets how strongly the warning colour replaces the pixel (100 = solid flag,
   lower = a translucent wash so you can still see the image under it).
 
 ### Controls
-- `ceiling` — the upper legal bound (set to your delivery white, e.g. 1.0 for 0–1 deliverables).
+- `ceiling` — the upper legal bound (set to your delivery white, e.g. 100 for 0–1 deliverables).
 - `tint` — warning opacity.
 
 ### Practical notes
@@ -5519,7 +5542,7 @@ DEPENDS = {
                            "round-trip, undistort → work → re-apply `lens_distort` with the same "
                            "coefficients rather than trusting a perfect inverse."),
     "anamorphic_unsqueeze": _dep("**this node** → **STMap**",
-                                 _DEP_STMAP + " Horizontal unsqueeze (e.g. `squeeze` 2.0 for 2x "
+                                 _DEP_STMAP + " Horizontal unsqueeze (e.g. `squeeze` 200 for 2x "
                                  "anamorphic)."),
     "uv_transform": _dep("**this node** → **STMap**",
                          _DEP_STMAP + " Zoom/pan a source through the STMap (`zoom`, `panX`, "
@@ -5535,7 +5558,7 @@ DEPENDS = {
                              "`squeeze`; negate `k1`/`k2` to undistort."),
     "glitch_block_map": _dep("**this node** → **STMap**",
                              _DEP_STMAP + " Block-shuffle / datamosh — **keyframe `corruption`** "
-                             "(0→1) to trigger; `seed` reshuffles the blocks."),
+                             "(0→100) to trigger; `seed` reshuffles the blocks."),
     "heat_haze_map": _dep("**this node** → **STMap**",
                           _DEP_STMAP + " fbm-driven shimmer — **keyframe `seed`** to animate the "
                           "wobble; `amp` sets strength."),
@@ -5683,13 +5706,33 @@ DEPENDS = {
 }
 
 
-def _fmt_vars(variables):
+def _fmt_vars(variables, kinds=None):
     if not variables:
         return "_No variables._"
-    parts = []
+    kinds = kinds or {}
+    parts, legend = [], []
     for n, v in variables:
-        parts.append(f"`{n}` (animated)" if isinstance(v, (list, tuple)) else f"`{n}` ({v})")
-    return "**Variables:** " + ", ".join(parts)
+        k = kinds.get(n)
+        if k == "pct":
+            unit = " %"
+        elif k in ("deg", "turns"):
+            unit = "°"
+        elif k is not None:
+            unit = f", ÷{int(k)}"
+        else:
+            unit = ""
+        parts.append(f"`{n}` (animated{unit})" if isinstance(v, (list, tuple))
+                     else f"`{n}` ({v}{unit})")
+    out = "**Variables:** " + ", ".join(parts)
+    if any(k == "pct" for k in kinds.values()):
+        legend.append("**%** = drag-friendly percentage (UI 100 = 1.0 internally)")
+    if any(k in ("deg", "turns") for k in kinds.values()):
+        legend.append("**°** = degrees")
+    if any(k not in ("pct", "deg", "turns", None) for k in kinds.values()):
+        legend.append("**÷N** = UI value divided by N internally")
+    if legend:
+        out += "\n\n_" + "; ".join(legend) + "._"
+    return out
 
 
 # ── Quick-test recipes ────────────────────────────────────────────────────────
@@ -5717,20 +5760,20 @@ black — wire the 4th channel (or any clip) in.""",
     "hsv_grade": """
 Wire a colourful clip → `rgb_to_hsv` → **this node** → `hsv_to_rgb` (Front 1 each time).
 With the defaults the chain output matches the source exactly (pass-through). Set
-`hueShift` 0.5 → **every colour flips to its complement** (reds↔cyans, greens↔magentas).
-Back to 0, set `satGamma` 3.0 → **pale/washed areas drain to grey while strongly-coloured
+`hueShift` 180 → **every colour flips to its complement** (reds↔cyans, greens↔magentas).
+Back to 0, set `satGamma` 300 → **pale/washed areas drain to grey while strongly-coloured
 areas keep their punch**. Viewing this node's own output (no `hsv_to_rgb`) shows
 false-colour HSV data — that's correct, not a bug.""",
     # ── loose files ──
     "box_matte": """
 No P pass needed: wire the `stmap` setup's output into **Front 1** (fake position pass).
-Set `cenR` 0.5, `cenG` 0.5, `cenB` 0.0, `boxSize` 0.25 → **a soft white rectangle covering
+Set `cenR` 50, `cenG` 50, `cenB` 0, `boxSize` 25 → **a soft white rectangle covering
 the middle of frame** (Result; OutMatte too once Matte 1 is wired). With the defaults
-(`cen` 0,0,0 / `boxSize` 1.0) the whole 0–1 stmap sits *inside* the box, so the frame reads
+(`cen` 0,0,0 / `boxSize` 100) the whole 0–1 stmap sits *inside* the box, so the frame reads
 solid white — that's correct, not a bug.""",
     "id_isolate": """
 Beauty on **Front 1**, ANY high-contrast clip or matte on **Matte 1** (a `radial_ramp`
-render works). Set `tintR` 2.0, `tintG` 0.3, `tintB` 0.3 → **the masked region turns hot
+render works). Set `tintR` 200, `tintG` 30, `tintB` 30 → **the masked region turns hot
 red**, everything else passes through untouched. With nothing on Matte 1 the mask reads 0
 and the node outputs the beauty bit-for-bit — the classic "it does nothing" trap.""",
     "normal_renormalize": """
@@ -5747,22 +5790,22 @@ undramatic.""",
 
     # ── color_grade ──
     "contrast": """
-Loads neutral (`contrast` 1.0) — **no change on load is correct**. Set `contrast` 2.0 →
-shadows crush and highlights lift around the untouched `pivot` (0.18); 0.5 flattens. On
-display/sRGB material set `pivot` 0.5 first, or the whole image also brightens/darkens.""",
+Loads neutral (`contrast` 100) — **no change on load is correct**. Set `contrast` 200 →
+shadows crush and highlights lift around the untouched `pivot` (18); 50 flattens. On
+display/sRGB material set `pivot` 50 first, or the whole image also brightens/darkens.""",
     "exposure": """
 Loads neutral (`stops` 0.0) — no change on load is correct. Set `stops` 1.0 → **exactly
 twice as bright**; −1.0 → half. On log/sRGB footage the move looks wrong (not a clean
 doubling) — that's the colour-space warning, not a bug.""",
     "saturation": """
-Loads neutral (`sat` 1.0). Fastest check: `sat` 0.0 → **full greyscale**; 2.0 →
+Loads neutral (`sat` 100). Fastest check: `sat` 0 → **full greyscale**; 200 →
 cartoon-vivid.""",
     "lift_gamma_gain": """
-Loads neutral (0 / 1 / 1) — no change on load is correct. `gamma` 1.5 → mids brighten,
-black/white points hold; `lift` 0.1 → blacks go grey; `gain` 0.5 → whites halve.""",
+Loads neutral (0 / 100 / 100) — no change on load is correct. `gamma` 150 → mids brighten,
+black/white points hold; `lift` 10 → blacks go grey; `gain` 50 → whites halve.""",
     "cosine_palette": """
 Any clip on **Front 1** → **instant rainbow false-colour** mapped by brightness. Cleanest
-demo: feed `radial_ramp`'s output → concentric spectral rings. `tScale` 0.5 slows the
+demo: feed `radial_ramp`'s output → concentric spectral rings. `tScale` 50 slows the
 rainbow; `tOffset` slides which brightness lands on red.""",
     "srgb_to_linear": """
 Mids and shadows visibly **darken**: a 0.5 grey pixel must come out **0.214** (read it with
@@ -5810,10 +5853,11 @@ never blurs by itself.""",
 Point it at something **green** (defaults key green): matte goes white on the green, black
 elsewhere — on RGB (view Result) and on OutMatte (only once **Matte 1 is wired**). A frame
 with nothing green/saturated is correctly ALL BLACK: sample your target and set `keyHue`
-(0 = red, ⅓ = green, ⅔ = blue; red wraps safely), then widen `tol` until the matte fills.""",
+in degrees (0° = red, 120° = green, 240° = blue; red wraps safely), then widen `tol` until
+the matte fills.""",
     "sat_matte": """
 Feed something colourful: **vivid regions white, neutrals black** (Result + OutMatte with
-Matte 1 wired). All-black on a drab plate is correct — drop `satLow` toward 0.05 and it
+Matte 1 wired). All-black on a drab plate is correct — drop `satLow` toward 5 and it
 should start admitting the faintly-coloured areas.""",
 
     # ── matte_combine ──
@@ -5838,16 +5882,16 @@ removes coverage A actually has). `amount` 0 disables. Only Matte 1 wired = pass
 Instant with just **Matte 1**: white ↔ black flips the moment it loads (view Result; a
 solid-alpha clip turns black).""",
     "matte_grade": """
-Loads neutral (0 / 1 / 1) — no change on load is correct. Wire a SOFT matte (`radial_ramp`
-render) into **Matte 1**: `gamma` 2.0 visibly opens/spreads the soft edge, 0.5 chokes it,
-`lift` 0.2 greys the black surround.""",
+Loads neutral (0 / 100 / 100) — no change on load is correct. Wire a SOFT matte (`radial_ramp`
+render) into **Matte 1**: `gamma` 200 visibly opens/spreads the soft edge, 50 chokes it,
+`lift` 20 greys the black surround.""",
     "matte_falloff_ramp": """
-Loads neutral (`lo` 0 / `hi` 1). Wire a SOFT matte into **Matte 1**, then pull `lo` 0.3 /
-`hi` 0.7 → the soft edge visibly **hardens/tightens**. It reshapes existing softness only —
+Loads neutral (`lo` 0 / `hi` 100). Wire a SOFT matte into **Matte 1**, then pull `lo` 30 /
+`hi` 70 → the soft edge visibly **hardens/tightens**. It reshapes existing softness only —
 on a hard-edged matte nothing changes (it cannot blur; that needs a real blur node).""",
     "matte_screen_multiply": """
-Two overlapping soft shapes on **Matte 1 + Matte 2**: `mode` 1 (screen) → a smooth union
-with no hard crease in the overlap; `mode` 0 → their intersection. Toggle 1 ↔ 0 and the
+Two overlapping soft shapes on **Matte 1 + Matte 2**: `mode` 100 (screen) → a smooth union
+with no hard crease in the overlap; `mode` 0 → their intersection. Toggle 100 ↔ 0 and the
 combine visibly flips. Only Matte 1 wired: screen ≈ pass-through, multiply → black.""",
     "premult": """
 On solid-alpha footage NOTHING changes (`m1` = 1 everywhere) — correct. Wire a soft matte
@@ -5864,11 +5908,11 @@ Any clip on **Front 1** (resolution only) → **flat random grey blocks, 64 px**
 image at all usually means Front 1 isn't wired. Keyframe `seed` and the cells reshuffle
 every frame.""",
     "noise_value": """
-Any clip on **Front 1** → **soft organic grey blobs (~80 px)** on load. `gain` 2.0 adds
+Any clip on **Front 1** → **soft organic grey blobs (~80 px)** on load. `gain` 200 adds
 contrast; keyframe `seed` to make it drift.""",
     "noise_fbm": """
-Any clip on **Front 1** → **cloudy fractal field** on load. `persistence` 0.8 → gritty,
-0.3 → smooth; keyframe `seed` to evolve. (Heaviest expression in the library — a beat of
+Any clip on **Front 1** → **cloudy fractal field** on load. `persistence` 80 → gritty,
+30 → smooth; keyframe `seed` to evolve. (Heaviest expression in the library — a beat of
 compile hesitation on load is normal.)""",
 
     # ── pattern_generators (the six WIP ones) ──
@@ -5879,15 +5923,15 @@ bands (proves the turbulence is what makes it marble); crank `turb` 10 for heavy
 Any clip on **Front 1** → **per-pixel colour static** (R/G/B are independent hashes). It is
 IDENTICAL every frame by design — for animated noise use `noise/` with a keyframed `seed`.""",
     "radial_ramp": """
-⚠ **Re-verify the 2026-07-21 fix:** set `softness` 0.0 → a **clean hard-edged circle with
+⚠ **Re-verify the 2026-07-21 fix:** set `softness` 0 → a **clean hard-edged circle with
 no speckle/sparkle on the rim** (the old bug). Normal load: soft white glow centred at the
 image middle, radius 600 px, raw ramp on OutMatte (Matte 1 wired).""",
     "rays": """
 Any clip on **Front 1** → **8-spoke black/white sunburst from Centre immediately**. `rays`
-sets the count; `rot` is radians (static — `spin_rays` is the animated one).""",
+sets the count; `rot` is degrees (static — `spin_rays` is the animated one).""",
     "rings": """
-Any clip on **Front 1** → **concentric rings from Centre immediately**. `freq` is tiny
-(0.05): hold **Space + Drag** to tune in hundredths, or the value jumps uselessly.""",
+Any clip on **Front 1** → **concentric rings from Centre immediately**. Drag `freq`
+(default 5) to tune the ring spacing.""",
     "wood_grain": """
 Any clip on **Front 1** → **brown/tan wandering growth rings immediately**. `turb` 0 →
 perfect circles; higher = knottier.""",
@@ -5903,19 +5947,201 @@ frames 1–100: the colours roll outward (`shift` is keyframed). Band intensity 
 OutMatte (Matte 1 wired).""",
     "lens_distort": """
 Viewed directly it is just a red/green gradient — **correct; it outputs coordinates, not a
-warp**. Sanity check alone: `k1` 0.0 → identical to the `stmap` setup's ramp. Real test:
+warp**. Sanity check alone: `k1` 0 → identical to the `stmap` setup's ramp. Real test:
 feed it into the same downstream ST-map/UV-warp node you used to verify the uploaded
-`stmap_generators` folder, with `uv_test_chart` as the source → `k1` −0.2 bulges the grid
-(barrel), +0.2 pinches it (pincushion).""",
+`stmap_generators` folder, with `uv_test_chart` as the source → `k1` −20 bulges the grid
+(barrel), +20 pinches it (pincushion).""",
     "lens_undistort": """
 Round-trip test through your ST-map/UV-warp node: distort `uv_test_chart` with
-`lens_distort` (`k1` 0.2), then apply THIS map (same `k1`) in a second pass → **the grid
+`lens_distort` (`k1` 20), then apply THIS map (same `k1`) in a second pass → **the grid
 comes back straight** (approximate inverse — far corners may be a pixel or two off, which
 is expected).""",
 }
 
 
-def write_doc(s):
+# ── UI drag-range rescale (2026-07-28) ───────────────────────────────────────
+# Flame's value fields drag in whole-number steps, so a variable whose useful range
+# is 0..1 (or radians, or a 0.001-ish frequency) is unusable to click-drag. Every
+# such variable is rescaled to a drag-friendly UI range HERE, at build time:
+# the SETUPS expressions keep their natural math units, and _apply_rescale()
+# substitutes each rescaled variable with its convert-back form in the emitted
+# expressions while scaling the stored default (or keyframes) up to UI units.
+# Rendered output at defaults is unchanged — UI value / factor == old math value.
+#
+# Kinds:
+#   "pct"    UI 0–100 percent      → emitted as (var / 100.0), default ×100
+#   "turns"  UI degrees of a turn  → emitted as (var / 360.0), default ×360
+#            (for hue positions/widths and fraction-of-turn spins)
+#   "deg"    UI degrees            → emitted as radians(var), default ×180/π
+#            (for variables the math consumes in radians)
+#   <number> UI = math × number    → emitted as (var / number), default ×number
+#            (for tiny frequencies where ×100 still isn't draggable)
+#   None     in RESCALE[setup] exempts that setup from a RESCALE_BY_NAME rule.
+#
+# RESCALE_BY_NAME applies wherever the variable name appears; RESCALE handles
+# per-setup cases and overrides. Deliberately NOT rescaled: pixel sizes/counts,
+# depth/P-world values (units follow the input pass), integer selectors
+# (pick/type/pack/flipG), seeds, physical lens units (focalLen/fStop), stops,
+# crypto ids/tolerances, and standards constants (gammaC, black/white points).
+
+RESCALE_BY_NAME = {
+    # two-colour pickers (shared _COLVARS) — UI 0–100 per channel
+    "aR": "pct", "aG": "pct", "aB": "pct", "bR": "pct", "bG": "pct", "bB": "pct",
+    # ubiquitous 0..1 fractions / neutral-1.0 gains and gammas
+    "spill": "pct", "softness": "pct", "hollow": "pct", "jitter": "pct",
+    "persistence": "pct", "sat": "pct", "amount": "pct",
+    "gamma": "pct", "gain": "pct", "lo": "pct", "hi": "pct", "thresh": "pct",
+    # animated cycle drivers (wave_*/spin_rays/pulse_rings): 100 = one cycle
+    "t": "pct",
+    # radian angles
+    "rot": "deg", "angle": "deg", "twist": "deg",
+}
+
+RESCALE = {
+    # exempt: useful range 1..20 already drags fine by ones
+    "difference_matte": {"gain": None},
+
+    # ── Uploaded to Logik-Portal ──
+    "anamorphic_unsqueeze": {"squeeze": "pct"},
+    "ao_multiply": {"aoGamma": "pct"},
+    "aov_add": {"gainA": "pct", "gainB": "pct"},
+    "aov_grade_add": {"exposure": "pct", "tintR": "pct", "tintG": "pct", "tintB": "pct"},
+    "mandelbrot": {"cRe": "pct", "cIm": "pct"},
+    "julia": {"cRe": "pct", "cIm": "pct"},
+    "burning_ship": {"cRe": "pct", "cIm": "pct"},
+    "clip_highlighter": {"ceiling": "pct", "floorVal": "pct", "tint": "pct"},
+    "coc_from_depth": {"maxBlur": "pct"},
+    "color_replace": {"srcHue": "turns", "dstHue": "turns", "tol": "turns", "soft": "turns"},
+    "contour_lines": {"lineVal": "pct", "w": "pct"},
+    "crosshatch": {"lineW": "pct"},
+    "crt": {"maskDepth": "pct", "scanDepth": "pct", "vignette": "pct",
+            "scanFreq": "pct", "roll": "pct"},
+    "depth_fog": {"fogR": "pct", "fogG": "pct", "fogB": "pct"},
+    "depth_grade": {"gainNear": "pct", "gainFar": "pct"},
+    "digital_counter": {"hh": "pct", "hw": "pct", "thick": "pct", "lit": "pct"},
+    "dual_output_depth": {"strength": "pct", "tintR": "pct", "tintG": "pct", "tintB": "pct"},
+    "exposure_zebra": {"freq": "pct", "phase": "deg"},
+    "gamut_clip": {"ceiling": "pct", "tint": "pct"},
+    "glitch_block_map": {"corruption": "pct"},
+    "heat_haze_map": {"amp": "pct"},
+    "hex_grid": {"lineW": "pct"},
+    "highlight_desaturate": {"soft": "pct", "thr": "pct"},
+    "hsl_targeted": {"bandWidth": "turns", "centerHue": "turns", "dHue": "turns",
+                     "dSat": "pct", "dVal": "pct", "soft": "turns"},
+    "hue_preserving_clip": {"ceiling": "pct"},
+    "hue_rotate": {"hue": "turns"},
+    "lens_distort_map": {"k1": "pct", "k2": "pct", "squeeze": "pct"},
+    "metaball_ring": {"spin": "turns"},
+    "moire": {"freqA": "pct", "freqB": "pct"},
+    "motion_vector_normalize": {"scale": "pct"},
+    "negative_pixel_highlighter": {"eps": "pct", "tint": "pct"},
+    "normal_relight": {"lx": "pct", "ly": "pct", "lz": "pct"},
+    "normal_to_facing": {"falloff": "pct", "rim": "pct"},
+    "painted_grade": {"expRange": "pct", "hueRange": "pct", "satRange": "pct"},
+    "pmatte_rings": {"ringScale": "pct"},
+    "polar_to_cartesian": {"zoom": "pct"},
+    "radar_sweep": {"glowR": "pct", "glowG": "pct", "glowB": "pct",
+                    "ringFreq": "pct", "sweep": "deg"},
+    "rings": {"freq": "pct"},
+    "saturation_by_luma": {"hiThr": "pct", "loThr": "pct", "satHigh": "pct", "satLow": "pct"},
+    "split_tone": {"balance": "pct", "highAmt": "pct", "shadowAmt": "pct",
+                   "highHue": "turns", "shadowHue": "turns"},
+    "starfield": {"brightness": "pct", "threshold": "pct", "twinkle": "pct"},
+    "thin_lens_coc": {"maxBlur": "pct"},
+    "triangle_tiling": {"lineW": "pct"},
+    "uv_test_chart": {"lineW": 1000},
+    "uv_transform": {"panX": "pct", "panY": "pct", "zoom": "pct"},
+    "vibrance": {"saturation": "pct", "skinProtect": "pct", "vibrance": "pct"},
+    "voronoi_edges": {"edgeW": "pct"},
+    "wave_interference": {"phase": "deg"},
+    "white_balance": {"gainR": "pct", "gainG": "pct", "gainB": "pct"},
+    "zone_plate": {"freq": 10000},
+
+    # ── _READY_FOR_LOGIK ──
+    "hsv_grade": {"hueShift": "turns", "satGain": "pct", "satGamma": "pct",
+                  "valGain": "pct", "valGamma": "pct"},
+
+    # ── WORK IN PROGRESS ──
+    "box_matte": {"boxSize": "pct", "soft": "pct",
+                  "cenR": "pct", "cenG": "pct", "cenB": "pct"},
+    "chroma_key": {"keyHue": "turns", "tol": "turns", "soft": "turns", "satMin": "pct"},
+    "contrast": {"contrast": "pct", "pivot": "pct"},
+    "cosine_palette": {"tScale": "pct", "tOffset": "pct"},
+    "depth_contours": {"lineWidth": "pct"},
+    "id_isolate": {"tintR": "pct", "tintG": "pct", "tintB": "pct"},
+    "lens_distort": {"k1": "pct", "k2": "pct"},
+    "lens_undistort": {"k1": "pct", "k2": "pct"},
+    "lift_gamma_gain": {"lift": "pct"},
+    "matte_grade": {"lift": "pct"},
+    "matte_screen_multiply": {"mode": "pct"},
+    "sat_matte": {"satLow": "pct", "satHigh": "pct", "soft": "pct", "valMin": "pct"},
+    "thin_film": {"scale": 10000, "thickness": "pct", "shift": "pct"},
+    "wood_grain": {"freq": "pct"},
+    "marble": {"freq": "pct"},
+}
+
+
+def _ui_factor(kind):
+    if kind == "pct":
+        return 100.0
+    if kind == "turns":
+        return 360.0
+    if kind == "deg":
+        return 180.0 / math.pi
+    return float(kind)
+
+
+def _ui_value(v, kind):
+    nv = round(v * _ui_factor(kind), 4)
+    return int(nv) if float(nv).is_integer() else nv
+
+
+def _math_form(vn, kind):
+    """The convert-back expression emitted in place of a rescaled variable."""
+    if kind == "pct":
+        return f"({vn} / 100.0)"
+    if kind == "turns":
+        return f"({vn} / 360.0)"
+    if kind == "deg":
+        return f"radians({vn})"
+    return f"({vn} / {float(kind)})"
+
+
+def _apply_rescale(s):
+    """Return (transformed setup dict, {var: kind}) with UI-scaled variable
+    defaults/keyframes and expressions substituted back to math units."""
+    kinds = {}
+    for vn, _vv in (s.get("variables") or []):
+        per_setup = RESCALE.get(s["name"], {})
+        kind = per_setup[vn] if vn in per_setup else RESCALE_BY_NAME.get(vn)
+        if kind is not None:
+            kinds[vn] = kind
+    if not kinds:
+        return dict(s), {}
+
+    def sub(expr):
+        for vn, kind in kinds.items():
+            expr = re.sub(rf"\b{re.escape(vn)}\b", _math_form(vn, kind), expr)
+        return expr
+
+    def scale_default(vn, vv):
+        kind = kinds.get(vn)
+        if kind is None:
+            return vv
+        if isinstance(vv, (list, tuple)) and vv and isinstance(vv[0], (list, tuple)):
+            return [(f, _ui_value(v, kind)) for f, v in vv]
+        return _ui_value(vv, kind)
+
+    s2 = dict(s)
+    for ch in ("red", "green", "blue", "matte"):
+        s2[ch] = sub(s[ch])
+    if s.get("formulas"):
+        s2["formulas"] = [(fn, sub(fe), ft) for fn, fe, ft in s["formulas"]]
+    s2["variables"] = [(vn, scale_default(vn, vv)) for vn, vv in s["variables"]]
+    return s2, kinds
+
+
+def write_doc(s, kinds=None):
     name = s["name"]
     fname = s.get("filename", name)
     what, use, inputs = DOCS.get(name, ("", "", "—"))
@@ -5925,7 +6151,7 @@ def write_doc(s):
         f"**Use case:** {use}\n\n"
         f"**Inputs:** {inputs}\n\n"
         f"**Expects:** {EXPECTS.get(name, _ANY)}\n\n"
-        f"{_fmt_vars(s.get('variables'))}\n"
+        f"{_fmt_vars(s.get('variables'), kinds)}\n"
     )
     if name in DEPENDS:
         md += "\n## Node dependencies\n" + DEPENDS[name].strip() + "\n"
@@ -5942,10 +6168,22 @@ def generate_all():
     missing_docs = [s["name"] for s in SETUPS if s["name"] not in DOCS]
     missing_expects = [s["name"] for s in SETUPS if s["name"] not in EXPECTS]
 
+    # Sanity: every RESCALE entry must name a real setup and variable — a typo here
+    # would silently leave a variable un-rescaled.
+    byname = {s["name"]: {vn for vn, _ in (s.get("variables") or [])} for s in SETUPS}
+    for sn, vars_ in RESCALE.items():
+        if sn not in byname:
+            print(f"WARNING: RESCALE names unknown setup: {sn}")
+            continue
+        for vn in vars_:
+            if vn not in byname[sn]:
+                print(f"WARNING: RESCALE {sn}.{vn} — no such variable")
+
     for s in SETUPS:
         s.setdefault("category", CATEGORY.get(s["name"], "utility"))
-        build(**s)
-        write_doc(s)
+        s2, kinds = _apply_rescale(s)
+        build(**s2)
+        write_doc(s2, kinds)
 
     print(f"\nDone — {len(SETUPS)} setups generated (+ per-setup .md docs).")
     if missing_docs:

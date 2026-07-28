@@ -8,7 +8,9 @@
 
 **Expects:** any — generates data/values
 
-**Variables:** `freqA` (0.08), `freqB` (0.085), `aR` (0.0), `aG` (0.0), `aB` (0.0), `bR` (1.0), `bG` (1.0), `bB` (1.0)
+**Variables:** `freqA` (8 %), `freqB` (8.5 %), `aR` (0 %), `aG` (0 %), `aB` (0 %), `bR` (100 %), `bG` (100 %), `bB` (100 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Notes
 
@@ -24,9 +26,9 @@ photographing a CRT or a striped shirt, here made on purpose.
   rotation is baked); the frequency mismatch is what drives the moiré anyway.
 
 ### Practical notes
-- Keep `freqA` and `freqB` **close** (e.g. 0.08 vs 0.085) — the closer they are, the wider and
+- Keep `freqA` and `freqB` **close** (e.g. 8 vs 8.5) — the closer they are, the wider and
   slower the moiré bands.
-- Nudge `freqA`/`freqB` by hundredths to "tune" the pattern; keyframe one for a living,
+- Nudge `freqA`/`freqB` by ones (or finer) to "tune" the pattern; keyframe one for a living,
   breathing moiré.
 - Two colours `aR/aG/aB`→`bR/bG/bB`; raw pattern on OutMatte. Uses: op-art, interference/aliasing
   FX, screen-artefact looks.

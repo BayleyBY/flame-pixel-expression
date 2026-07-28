@@ -8,7 +8,9 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `k1` (0.1), `k2` (0.0)
+**Variables:** `k1` (10 %), `k2` (0 %)
+
+_**%** = drag-friendly percentage (UI 100 = 1.0 internally)._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
@@ -43,7 +45,7 @@ the result into an **STMap node** whose source is the plate you want distorted.
 
 ### Quick test
 Viewed directly it is just a red/green gradient — **correct; it outputs coordinates, not a
-warp**. Sanity check alone: `k1` 0.0 → identical to the `stmap` setup's ramp. Real test:
+warp**. Sanity check alone: `k1` 0 → identical to the `stmap` setup's ramp. Real test:
 feed it into the same downstream ST-map/UV-warp node you used to verify the uploaded
-`stmap_generators` folder, with `uv_test_chart` as the source → `k1` −0.2 bulges the grid
-(barrel), +0.2 pinches it (pincushion).
+`stmap_generators` folder, with `uv_test_chart` as the source → `k1` −20 bulges the grid
+(barrel), +20 pinches it (pincushion).
