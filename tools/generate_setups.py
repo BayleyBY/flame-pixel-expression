@@ -5509,7 +5509,10 @@ _DEP_DEPTH = (
 _DEP_DEFOCUS = (
     "Emits a per-pixel **blur amount** (0..1), not a blurred image — the node can't gather "
     "neighbours. Feed it into a downstream **variable-blur / Defocus** node as its blur-amount "
-    "(matte) input, with the plate on that node's front. Output is data — tag it Raw/Data.")
+    "(matte) input, with the plate on that node's front. **Verified consumer (2026-07-28): the "
+    "Logik Matchbox `y_blurs` — its strength input takes this map directly** and varies the "
+    "blur per pixel. (The standard Blur node's matte input only MIXES blurred/unblurred — "
+    "usable for gentle looks, but expect edge halos.) Output is data — tag it Raw/Data.")
 _DEP_P = (
     "Reads a **world-position (P) pass on Front 1** (RGB encode XYZ). Set the centre/extent "
     "variables to the world point/size you want to isolate; without a P pass it produces "

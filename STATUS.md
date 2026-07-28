@@ -33,6 +33,13 @@
 
 ## 2026-07-28 session log
 
+- **CoC workflow verified end-to-end in Flame**: `coc_demo.exr` added (`demo_images/`,
+  gitignored, seeded script — 3 spheres at 4/10/24 m, Z=0 defect holes on the hero,
+  `heroMatte` for the protect edit). **Verified downstream consumer: Logik Matchbox
+  `y_blurs` (strength input = the CoC map, true per-pixel variable blur) — confirmed
+  with BOTH `coc_from_depth` and `thin_lens_coc`** — named in
+  `node_dependencies.md` §2 and the shared `_DEP_DEFOCUS` text (coc_from_depth /
+  thin_lens_coc / depth_dof_mask `.md`s).
 - **Two MV-QC demo EXRs added** (`demo_images/`, gitignored, seeded scripts):
   `mv_garbage_demo.exr` (pan/vortex/zoom + confetti garbage) and
   `mv_garbage_sphere_demo.exr` (sphere moving L→R; all-negative garbage vectors —

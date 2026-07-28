@@ -180,6 +180,13 @@ per-pixel blur-amount input to actually soften the plate.
 
 > Output is **data** (a blur radius / mask), so tag it Raw/Data and don't colour-manage it.
 
+**Verified consumer (2026-07-28):** the Logik community Matchbox **`y_blurs`** — its
+**strength input** accepts these CoC maps directly and varies the blur per pixel (true
+variable blur; tested in Flame against `coc_from_depth` with `coc_demo.exr`). Alternatives:
+the standard **Blur node's matte input** works but only *mixes* blurred/unblurred (edge
+halos on strong CoC gradients — fine for gentle looks), and **Physical Defocus** can be fed
+an edited CoC map as its Z input with focus at 0 (untested).
+
 ---
 
 ## 3. Upstream **render passes / AOVs** — setups that consume a specific 3D output
