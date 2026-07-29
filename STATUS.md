@@ -15,17 +15,15 @@
 
 ## Pending verification / attention
 
-
-- **`voronoi_crystallize_map` / `voronoi_shuffle_map` / `texture_bomb_map`**
-  (`setups/stmap_generators/` fallback) — ✅ **all three verified in Flame 2026-07-29**
-  (the final weighted-blend build, after an earlier argmin build of the first two was
-  also verified). Only remaining action: the user sorts them into the layout / next
-  Portal batch. Reference pairs in `demo_images/stmap_demos/`.
+- **The four voronoi-cell maps** (`voronoi_crystallize_map` / `voronoi_shuffle_map` /
+  `texture_bomb_map` / `stamp_scatter_map`, in the `setups/stmap_generators/` fallback) —
+  ✅ **all verified in Flame 2026-07-29** (final builds). Only remaining action: the user
+  sorts them into the layout / next Portal batch. Pairs in `demo_images/stmap_demos/`.
 - ⚠ **UI drag-range rescale (2026-07-28) — the whole library changed; NOTHING re-verified
   in Flame yet.** 368 variables across 106 setups were rescaled to drag-friendly UI units
   (0–100 %, degrees, ÷N — see the "UI drag-range rescale" block in `tools/generate_setups.py`).
   Rendered output at defaults is mathematically unchanged (UI value ÷ factor = old value),
-  and all 158 pass the validator + glslangValidator, but **every Portal copy is now stale**
+  and the whole library passes the validator + glslangValidator, but **every Portal copy is now stale**
   and the "verified in Flame 2027.1" status strictly re-opens until a spot re-check.
   Priority spot-checks: `julia` (longest expression, 6.7k chars — 6% past the previously
   proven ceiling), one voronoi, one hue tool (`hue_rotate`), one animated (`wave_sine`),
@@ -35,8 +33,8 @@
   their `.md`s. Portal still has the 3-wide versions until the user re-uploads.
 - ⚠ **`radial_ramp`, `palette_quantize`** (WORK IN PROGRESS) — 2026-07-21 bug-fixes never
   eyeballed in Flame; their Quick tests flag exactly what to confirm.
-- **Next Portal batch** (user's call): now effectively the whole library (rescale), plus the
-  4-wide pack pair + `hsv_grade`.
+- **Next Portal batch** (user's call): now effectively the whole library (rescale), plus
+  the 4-wide pack pair, `hsv_grade`, and the four verified voronoi-cell maps.
 
 ## 2026-07-29 session log
 

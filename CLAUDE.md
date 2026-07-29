@@ -31,6 +31,13 @@ status — **this layout is hand-managed by the user; do not "fix" it back to fl
   `.md`s (exact wiring + values + what a working result looks like; `QUICK_TEST` table in the
   generator). The only setups whose 2026-07-21 bug-fixes were never re-verified in Flame are
   here: `radial_ramp` and `palette_quantize`.
+- **`setups/stmap_generators/` (fallback, since 2026-07-29)** — the four voronoi-cell
+  ST maps (`voronoi_crystallize_map`, `voronoi_shuffle_map`, `texture_bomb_map`,
+  `stamp_scatter_map`), **all verified in Flame 2026-07-29** but not yet sorted into the
+  hand-managed layout or uploaded. See the "Folders" section for what they do.
+- ⚠ Since the 2026-07-28 **UI drag-range rescale** (see its section below), every Portal
+  copy is stale: the whole published set differs from the regenerated files until the
+  user re-uploads (rendered output at defaults is unchanged by construction).
 - **One file rename:** `color_replace` → **`hsv_color_replace`** (file + md title only; the
   XML inside still says `scene/color_replace/` — proven to load fine. The generator's
   `filename` override on that setup reproduces this exactly).
@@ -158,7 +165,8 @@ files and their companion `.md` docs are generated from it.
 - `setups/` — the 162 generated `.pixel_expression_node` files + companion `.md` docs, split
   by publication status: `Uploaded to Logik-Portal/` (112, verified in Flame 2027.1, on the Logik Portal, 16
   category subfolders) and `WORK IN PROGRESS/` (45 held back), plus `_READY_FOR_LOGIK/`
-  (next-upload staging — holds the Flame-verified `hsv_grade`). See "Library layout" above.
+  (next-upload staging — holds the Flame-verified `hsv_grade`) and the `stmap_generators/`
+  fallback (4 verified voronoi-cell maps awaiting sort). See "Library layout" above.
 - `documentation/pixelexpression1.pixel_expression_node` — a real Flame-saved file kept as a
   worked example of the **old pre-PR245** serialization (the original format doc was
   reverse-engineered from it; it no longer loads in the updated node — do NOT delete it. The
@@ -231,6 +239,9 @@ files and their companion `.md` docs are generated from it.
 - Inputs: `r1 g1 b1` (Front 1), `r2 g2 b2` (Front 2), `m1`/`m2` (Matte 1/2). Built-ins:
   `x y width height centre.x centre.y E PI` (also `center.*` — both spellings recognised since
   PR245; `centre` now sits at the image middle). No `frame`/time — animate a variable instead.
+- **Confirmed working in Flame's dialect:** integer ops (`uint`, `uintBitsToFloat` —
+  crypto pickers, 2026-07-28) and matrix ops (`mat2` rotation — `stamp_scatter_map`,
+  2026-07-29); both whitelisted in the validator.
 - **Confirmed:** the Matte expression CAN read Front inputs (`r1`…), and formulas can use
   Front inputs. But **OutMatte only renders when Matte 1 is connected**, whatever the
   expression references.
@@ -285,6 +296,13 @@ escape-time chain — see the fractal architecture note under "Live-Flame status
 seven-segment builders `_seven_seg_expr()`/`_seg_bar()`/`_seg_eq()` + `_SEG_ON`/`_SEG_GEO` and
 `_LUMA01`; and the `DEPENDS`/`_dep()` machinery that renders each setup's node-dependency
 section. `stylization/` setups are collected in a `_STYLIZATION` list appended to `SETUPS`.
+Added 2026-07-29: the **voronoi-cell family** — `_vcell_formulas()`/`_vcell_contrib()` (2×2
+centre-jittered cells, inverse-power weighted UV blend, `soft` melts edges; used by
+crystallize/shuffle/texture_bomb) and `_vcell_argmin_*` + `_STAMP_*`/`_stamp_cov()` (hard
+argmin + `mat2` rotation + soft-disc coverage matte; used by `stamp_scatter_map` — UV
+blending is wrong for discrete stamps, it streaks colour across the gaps). The crypto
+pickers' `idByte1-4` → `uintBitsToFloat` formula is the pattern for values beyond the
+±5000 typed-entry clamp (see gotchas).
 
 ## Folders (162 setups, all under `setups/`)
 **`Uploaded to Logik-Portal/` (112 — verified in Flame 2027.1, published to the Logik Portal):**
@@ -381,9 +399,11 @@ the library — so if you edit one, they're the most likely to need a fresh live
   `centre`/`E`/`PI` or input `r1`… used as a variable/formula — the validator catches this), or a
   format drift from the generator.
 - **Outstanding next steps (nothing blocking):**
-  (0) **Re-verify the 4-wide `channel_pack`/`channel_unpack` in Flame** (Quick tests in their
-  `.md`s), then the user's next Portal batch: the pair's update + `hsv_grade` (staged in
-  `_READY_FOR_LOGIK/`).
+  (0) **The next Portal batch is now effectively the whole library**: the 2026-07-28
+  rescale left all 112 published copies stale (spot-check list in STATUS.md — `julia`
+  first), plus `hsv_grade` (staged), the 4-wide `channel_pack`/`channel_unpack`
+  (still needs its Flame re-check — Quick tests in the `.md`s), and the four verified
+  voronoi-cell maps awaiting sort out of the `stmap_generators/` fallback.
   (1) **Work through `WORK IN PROGRESS/` with the new "### Quick test" recipes** — each `.md`
   now says exactly how to wire, what to set, and what a pass looks like. Setups that pass can
   be promoted (the user stages upload batches in `setups/_READY_FOR_LOGIK/`); `radial_ramp`
