@@ -89,7 +89,7 @@ this for **368 variables across 106 setups** (all buckets, Portal included — u
 
 ## Commands
 Generator + validator are pure-stdlib Python 3 — no deps, no venv, no install step.
-- `python3 tools/generate_setups.py` — regenerate all 161 `.pixel_expression_node` files +
+- `python3 tools/generate_setups.py` — regenerate all 162 `.pixel_expression_node` files +
   companion `.md` docs from the generator. Run after any edit to `tools/generate_setups.py`.
 - `python3 tools/validate_setups.py` — static-check every generated setup. Must be **0
   errors** (ERRORS: reserved-name collisions, undefined identifiers, unbalanced/mis-nested
@@ -124,14 +124,14 @@ history at commit `9b056db` or earlier if a format question ever needs ground tr
   2027.1. History lives in `documentation/live_flame_eval_progress.md`.
 
 ## Golden rule: never hand-edit the setup files
-`tools/generate_setups.py` is the **single source of truth**. All 161 `.pixel_expression_node`
+`tools/generate_setups.py` is the **single source of truth**. All 162 `.pixel_expression_node`
 files and their companion `.md` docs are generated from it.
 - Add/change a setup → edit the `SETUPS` list, then add its `CATEGORY`, `DOCS`, and
   `EXPECTS` entries (the script warns if `DOCS`/`EXPECTS` are missing), plus `RESCALE`
   entries for any sub-unit-range variable (see "UI drag-range rescale" above — write the
   GLSL in math units; the rescale layer handles the UI). Optionally add a
   `NOTES` entry — long-form Markdown appended to the setup's `.md` under a `## Notes`
-  heading (workflow, recipes, gotchas); all 161 setups currently have one. Also add a
+  heading (workflow, recipes, gotchas); all 162 setups currently have one. Also add a
   `QUICK_TEST` entry (rendered as a `### Quick test` block at the end of the Notes) whenever
   a setup's working result isn't self-evident on load — exact wiring, exact values, what you
   should see; all 45 `WORK IN PROGRESS/` setups have one. A **brand-new**
@@ -155,7 +155,7 @@ files and their companion `.md` docs are generated from it.
 - `.claude/commands/sync-docs.md` — the `/sync-docs` project command (regenerate, validate,
   drift-check, and sync counts + Live-Flame status across the hand-maintained docs).
 - `README.md` — human index (per-folder tables, colour-management, caveats).
-- `setups/` — the 161 generated `.pixel_expression_node` files + companion `.md` docs, split
+- `setups/` — the 162 generated `.pixel_expression_node` files + companion `.md` docs, split
   by publication status: `Uploaded to Logik-Portal/` (112, verified in Flame 2027.1, on the Logik Portal, 16
   category subfolders) and `WORK IN PROGRESS/` (45 held back), plus `_READY_FOR_LOGIK/`
   (next-upload staging — holds the Flame-verified `hsv_grade`). See "Library layout" above.
@@ -286,7 +286,7 @@ seven-segment builders `_seven_seg_expr()`/`_seg_bar()`/`_seg_eq()` + `_SEG_ON`/
 `_LUMA01`; and the `DEPENDS`/`_dep()` machinery that renders each setup's node-dependency
 section. `stylization/` setups are collected in a `_STYLIZATION` list appended to `SETUPS`.
 
-## Folders (161 setups, all under `setups/`)
+## Folders (162 setups, all under `setups/`)
 **`Uploaded to Logik-Portal/` (112 — verified in Flame 2027.1, published to the Logik Portal):**
 `3d_position_tools` `animated_generators` `aov_tools` `color_grade` `depth_tools`
 `diagnostics` `experimental` `hsv_color` `just_for_fun` `matte_tools` `noise`
@@ -295,15 +295,18 @@ section. `stylization/` setups are collected in a `_STYLIZATION` list appended t
 **`_READY_FOR_LOGIK/` (1 — Flame-verified, staged for the next Portal upload):**
 `hsv_color/hsv_grade`
 
-**`stmap_generators/` fallback (3 — NEW 2026-07-29, awaiting user sort):**
-`voronoi_crystallize_map` `voronoi_shuffle_map` `texture_bomb_map` — the voronoi
-cell-BLEND ST maps (`_vcell_*` builders): 2×2 centre-jittered cells, per-cell payloads
-combined by an inverse-power weighted blend whose `soft` control melts cell edges in UV
-space (the STMap samples once, so softness = blended UVs, not cross-faded colours).
-Crystallize = stained-glass mosaic of a texture; shuffle = organic cell displacement;
-texture_bomb = seamless-texture synthesis from the `swatch` square around Centre. The
-All three are **verified in Flame 2026-07-29** (weighted build) — they just await the
-user's sort into the layout. Pairs in `demo_images/stmap_demos/`.
+**`stmap_generators/` fallback (4 — NEW 2026-07-29, awaiting user sort):**
+`voronoi_crystallize_map` `voronoi_shuffle_map` `texture_bomb_map` `stamp_scatter_map` —
+the voronoi-cell ST-map family (`_vcell_*` builders, 2×2 centre-jittered cells).
+The first three use the inverse-power weighted blend whose `soft` control melts cell
+edges in UV space (the STMap samples once, so softness = blended UVs, not cross-faded
+colours): crystallize = stained-glass mosaic of a texture; shuffle = organic cell
+displacement; texture_bomb = seamless-texture synthesis from the `swatch` square around
+Centre. `stamp_scatter_map` instead uses a HARD argmin (`_vcell_argmin_*` — blending two
+stamps' UV frames streaks colour across the gaps) to stamp the whole source once per
+cell at per-cell random rotation/size (`mat2`, Flame-proven); OutMatte = summed
+soft-disc coverage (`soft` feathers it — softness lives in the matte, the RGB stays
+rigid). **All four verified in Flame 2026-07-29.** Pairs in `demo_images/stmap_demos/`.
 
 **`WORK IN PROGRESS/` (45 — held back; every `.md` here has a "### Quick test" recipe):**
 `color_grade` `depth_tools` `hsv_color` `matte_combine` `noise` `optics_physics`
@@ -350,9 +353,9 @@ the library — so if you edit one, they're the most likely to need a fresh live
   `.md`s now ends with a **"### Quick test"** recipe. The only bug-fixed setups never
   re-verified in Flame are `radial_ramp` and `palette_quantize` (their Quick tests say
   exactly what to confirm).
-- **All 161 pass the offline checkers** (both recalibrated for the new format):
+- **All 162 pass the offline checkers** (both recalibrated for the new format):
   `tools/validate_setups.py` → 0 errors/0 warnings, and `tools/glsl_compile_check.py`
-  (`glslangValidator`, `#version 410 core`) → 161 compile. A clean compile is strong evidence a
+  (`glslangValidator`, `#version 410 core`) → 162 compile. A clean compile is strong evidence a
   setup will load, but can't confirm Flame's exact dialect/expression-length acceptance, OutMatte
   wiring, or visual correctness — do a real load before fully trusting.
 - **History/lessons (still apply):**

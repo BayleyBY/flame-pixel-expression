@@ -172,6 +172,64 @@ U = (xs + 0.5 + tx_) / W
 V = (ys + 0.5 + ty_) / H
 results["texture_bomb_map (swatch 20, soft 35)"] = (map_img(U, V), warp(photo, U, V))
 
+# ---- stamp_scatter_map (scale 190, stampSize 150, rotVar 360, sizeVar 50) ---------
+# EXACT emitted GLSL: HARD argmin cells (no soft blend — stamps are discrete), per-cell
+# random rotation/size. Stamp source is built synthetically (RGBA leaf on transparency).
+SS = 512
+ssy, ssx = np.mgrid[0:SS, 0:SS].astype(np.float64)
+su_, sv_ = (ssx - SS/2) / (SS*0.42), (ssy - SS/2) / (SS*0.42)
+sr = np.hypot(su_, sv_); sth = np.arctan2(sv_, su_)
+sa = np.clip(((0.72 + 0.25*np.cos(sth*5.0) + 0.06*np.cos(sth*15.0)) - sr) * 14, 0, 1)
+scol = np.stack([0.75+0.2*np.cos(sth*2), 0.45+0.3*(1-sr), 0.15+0.1*np.sin(sth*3)], -1)
+scol = np.clip(scol * (0.65 + 0.35*(1-sr))[..., None], 0, 1)
+stamp_rgba = np.concatenate([scol * sa[..., None], sa[..., None]], -1)
+save("stamp_source", np.concatenate(
+    [stamp_rgba[..., :3] + 0.09 * (1 - stamp_rgba[..., 3:])], -1))
+
+SSC, SSTAMP, SSIZEV, SROTV = 190.0, 150.0, 0.5, 1.0
+sp1, sp2 = xs / SSC + VSEED, ys / SSC + VSEED * 1.3
+sb1, sb2 = np.floor(sp1 - 0.5), np.floor(sp2 - 0.5)
+sbest = np.full_like(sp1, 1e9); swc1 = np.zeros_like(sp1); swc2 = np.zeros_like(sp1)
+for oy in (0.0, 1.0):
+    for ox in (0.0, 1.0):
+        cxx, cyy = sb1 + ox, sb2 + oy
+        h1, h2 = vhash2(cxx, cyy)
+        ptx = cxx + 0.5 + VJIT * (h1 - 0.5) * 0.999
+        pty = cyy + 0.5 + VJIT * (h2 - 0.5) * 0.999
+        d2 = (sp1 - ptx) ** 2 + (sp2 - pty) ** 2
+        m = d2 <= sbest
+        sbest = np.where(m, d2, sbest)
+        swc1 = np.where(m, cxx, swc1); swc2 = np.where(m, cyy, swc2)
+h1, h2 = vhash2(swc1, swc2)
+sptx = swc1 + 0.5 + VJIT * (h1 - 0.5) * 0.999
+spty = swc2 + 0.5 + VJIT * (h2 - 0.5) * 0.999
+r1_, r2_ = vhash2(swc1, swc2, (419.2, 371.9, 547.3, 193.7))
+sang = (r1_ - 0.5) * SROTV * 2 * np.pi
+ssize = SSTAMP * np.maximum(1.0 + (r2_ - 0.5) * SSIZEV, 0.05)
+slx = (sp1 - sptx) * SSC; sly = (sp2 - spty) * SSC
+U = 0.5 + (np.cos(sang) * slx - np.sin(sang) * sly) / ssize
+V = 0.5 + (np.sin(sang) * slx + np.cos(sang) * sly) / ssize
+# OutMatte: summed soft-disc coverage (soft 0.25 default) — comp = alpha * matte
+ssoft = 0.25
+scov = np.zeros_like(sp1)
+for oy in (0.0, 1.0):
+    for ox in (0.0, 1.0):
+        cxx, cyy = sb1 + ox, sb2 + oy
+        h1, h2 = vhash2(cxx, cyy)
+        ptx = cxx + 0.5 + VJIT * (h1 - 0.5) * 0.999
+        pty = cyy + 0.5 + VJIT * (h2 - 0.5) * 0.999
+        _, rr2 = vhash2(cxx, cyy, (419.2, 371.9, 547.3, 193.7))
+        ssz = SSTAMP * np.maximum(1.0 + (rr2 - 0.5) * SSIZEV, 0.05)
+        t = np.clip((np.hypot(sp1 - ptx, sp2 - pty) * SSC / ssz
+                     - (0.55 * (1 - ssoft) - 0.002)) / (0.55 - (0.55 * (1 - ssoft) - 0.002)), 0, 1)
+        scov += 1.0 - t * t * (3 - 2 * t)
+scov = np.clip(scov, 0, 1)
+sres = warp(np.ascontiguousarray(stamp_rgba), U, V)
+sal = sres[..., 3:4] * scov[..., None]
+sres = (sres[..., :3] * (sal / np.maximum(sres[..., 3:4], 1e-6))
+        + np.array([0.10, 0.09, 0.08]) * (1 - sal))
+results["stamp_scatter_map (rot 360, soft 25)"] = (map_img(U, V, scov), sres)
+
 # ---- uv_transform (zoom 1.5, panX 0.1) --------------------------------------------
 U = 0.5 + ((xs + 0.5) / W - 0.5) / 1.5 - 0.1
 V = 0.5 + ((ys + 0.5) / H - 0.5) / 1.5 - 0.0

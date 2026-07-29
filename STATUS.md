@@ -10,10 +10,11 @@
 | `setups/Uploaded to Logik-Portal/` | 112 | Verified in Flame 2027.1, published to the Logik Portal |
 | `setups/WORK IN PROGRESS/` | 45 | Held back; every `.md` has a "### Quick test" recipe |
 | `setups/_READY_FOR_LOGIK/` | 1 | `hsv_color/hsv_grade` — Flame-verified 2026-07-23, staged for next Portal upload |
-| `setups/stmap_generators/` (fallback) | 3 | NEW 2026-07-29: `voronoi_crystallize_map` + `voronoi_shuffle_map` + `texture_bomb_map` — ✅ all three VERIFIED in Flame 2026-07-29 (weighted build); awaiting user sort |
-| **Total** | **161** | Validator: 0 errors / 0 warnings · glslangValidator: all compile |
+| `setups/stmap_generators/` (fallback) | 4 | NEW 2026-07-29: voronoi cell family — crystallize/shuffle/texture_bomb/stamp_scatter ✅ ALL VERIFIED in Flame 2026-07-29; awaiting user sort |
+| **Total** | **162** | Validator: 0 errors / 0 warnings · glslangValidator: all compile |
 
 ## Pending verification / attention
+
 
 - **`voronoi_crystallize_map` / `voronoi_shuffle_map` / `texture_bomb_map`**
   (`setups/stmap_generators/` fallback) — ✅ **all three verified in Flame 2026-07-29**
@@ -38,6 +39,18 @@
   4-wide pack pair + `hsv_grade`.
 
 ## 2026-07-29 session log
+
+- **`stamp_scatter_map` (✅ VERIFIED in Flame 2026-07-29, both builds)** — the user's
+  "stamp tool" idea: whole-source stamps scattered one per voronoi cell, per-cell random
+  rotation 0–360° (`rotVar`, via `mat2` — first matrix op in the library, now
+  Flame-proven) and size (`sizeVar`, ±50% at 100). Weighted `soft` UV blending proved
+  WRONG for discrete stamps (sweeps colour streaks across the gaps — caught in the
+  offline sim), so RGB uses the hard argmin (`_vcell_argmin_*`, back from retirement,
+  winner feeding a single `uvS` formula) and **softness lives in the MATTE**: OutMatte =
+  summed soft-disc coverage (`soft` 0–100 feather, default 25; fades hide cell-boundary
+  cuts; comp = OutMatte × stamp alpha). Stamps can't overlap (one sample per pixel —
+  keep `stampSize` ≲ 0.8×`scale`); stamp image needs alpha or clean padding. Demo pair +
+  synthetic `stamp_source.png` in `stmap_demos/` (15 tools).
 
 - **`soft` cell-edge melting + `texture_bomb_map`.** The argmin core was replaced by an
   inverse-power **weighted UV blend** (`w = 1/(d²ᵉ + ε)`, `e = mix(12, 1.5, soft)`) —
