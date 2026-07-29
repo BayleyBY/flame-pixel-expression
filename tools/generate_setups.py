@@ -219,6 +219,59 @@ def _hash2(c):
             f"dot({c}, vec2(269.5, 183.3)))) * 43758.5453)")
 
 
+# --- Voronoi cell-BLEND builders (voronoi_crystallize/shuffle, texture_bomb) ---------
+# These need each pixel's cell's payload (its point / its hash / its window translation),
+# and the node has no reassignable state. Instead of a hard argmin, each of the 2x2
+# CENTRE-JITTERED candidate cells (point stays inside its own unit cell, so the 2x2
+# around (p - 0.5) covers the true nearest except rare cases at jitter~1 — accepted,
+# like voronoi_manhattan's 3x3) contributes vec3(w, w * payload) with the inverse-power
+# weight w = 1 / (dist²^e + eps); the blended payload is sum.yz / sum.x. The exponent
+# e = mix(12, 1.5, soft) makes `soft` 0 ≈ hard cells (thin antialiased boundary) and
+# `soft` 100 a fully smooth warp field — soft edges WITHOUT a second texture sample
+# (the STMap only looks up once, so cell blending must happen in UV space).
+
+_VCELL_EXP = "mix(12.0, 1.5, soft)"
+
+
+def _vcell_contrib(ox, oy, payload):
+    """One candidate cell's weighted contribution: vec3(w, w * payload(c, pt))."""
+    c = f"(b + vec2({ox}.0, {oy}.0))"
+    pt = f"({c} + vec2(0.5, 0.5) + jitter * ({_hash2(c)} - vec2(0.5, 0.5)) * 0.999)"
+    w = f"1.0 / (pow(dot(p - {pt}, p - {pt}), {_VCELL_EXP}) + 0.000001)"
+    return f"{w} * vec3(1.0, {payload(c, pt)})"
+
+
+def _vcell_formulas(payload):
+    """The shared 4-slot layout: p, b, then the four candidates summed in two vec3s."""
+    return [
+        ("p", "vec2(x, y) / scale + vec2(seed, seed * 1.3)", 1),
+        ("b", "floor(p - vec2(0.5, 0.5))", 1),
+        ("sA", f"{_vcell_contrib(0, 0, payload)} + {_vcell_contrib(1, 0, payload)}", 2),
+        ("sB", f"{_vcell_contrib(0, 1, payload)} + {_vcell_contrib(1, 1, payload)}", 2),
+    ]
+
+
+def _vcell_out(comp):
+    """Blended payload component: comp='y'|'z' of sum(w*v) / sum(w)."""
+    return f"((sA + sB).{comp} / (sA + sB).x)"
+
+
+# per-cell secondary hash (offsets / window centres) — DIFFERENT constants than the
+# point jitter, so the payload doesn't correlate with point position
+def _vcell_hash_b(c):
+    return (f"fract(sin(vec2(dot({c}, vec2(419.2, 371.9)), "
+            f"dot({c}, vec2(547.3, 193.7)))) * 43758.5453)")
+
+
+_VCELL_PAY_POINT = lambda c, pt: pt                                    # crystallize
+_VCELL_PAY_OFF = lambda c, pt: f"({_vcell_hash_b(c)} - vec2(0.5, 0.5))"  # shuffle
+# texture bomb: translation T = (swatch window centre in px) - (cell point in px);
+# window centres roam the Centre-anchored square of side `swatch` (fraction of height)
+_VCELL_PAY_BOMB = lambda c, pt: (
+    f"(vec2(centre.x, centre.y) + ({_vcell_hash_b(c)} - vec2(0.5, 0.5)) * swatch * height"
+    f" - ({pt} - vec2(seed, seed * 1.3)) * scale)")
+
+
 # voronoi: min distance to feature points in the 3x3 neighbourhood (formulas i, f).
 # 'jitter' 0=regular grid .. 1=fully random cell points.
 def _voronoi_body():
@@ -1275,6 +1328,42 @@ SETUPS = [
          formulas=[("blk", "floor(vec2(x, y) / blockSize) + seed", 1),
                    ("off", _hash2("blk"), 1)]),
 
+    # Voronoi crystallize ST map — every pixel samples the source AT its voronoi cell's
+    # point, so a downstream STMap turns any texture into a stained-glass mosaic of
+    # itself. 'soft' melts the cell edges (UV-space blend); jitter 0 = square mosaic.
+    # KEYFRAME seed to re-roll the pattern.
+    dict(name="voronoi_crystallize_map",
+         red=f"({_vcell_out('y')} - seed) * scale / width",
+         green=f"({_vcell_out('z')} - seed * 1.3) * scale / height",
+         blue="0.0", matte="1.0",
+         variables=[("scale", 48.0), ("seed", 0.0), ("jitter", 1.0), ("soft", 0.0)],
+         formulas=_vcell_formulas(_VCELL_PAY_POINT)),
+
+    # Voronoi shuffle ST map — glitch_block_map's shuffle with ORGANIC voronoi cells:
+    # identity UV + per-cell random offset * corruption (symmetric 0.2 frame max, unlike
+    # glitch's anisotropic scanline bias). 'soft' blends the per-cell offsets into a
+    # smooth warp field. jitter 0 = square blocks; corruption 0 = identity on load.
+    dict(name="voronoi_shuffle_map",
+         red=f"(x + 0.5) / width + {_vcell_out('y')} * corruption * 0.2",
+         green=f"(y + 0.5) / height + {_vcell_out('z')} * corruption * 0.2",
+         blue="0.0", matte="1.0",
+         variables=[("scale", 48.0), ("seed", 0.0), ("jitter", 1.0), ("corruption", 0.0),
+                    ("soft", 0.0)],
+         formulas=_vcell_formulas(_VCELL_PAY_OFF)),
+
+    # Texture bomb ST map — seamless-texture synthesis from a swatch: each voronoi cell
+    # copies the source translated so the cell shows a RANDOM window from the square of
+    # side 'swatch' (fraction of height) around Centre. 'soft' melts cell seams into
+    # smooth warps. Texture goes on the downstream STMap's source; move Centre to pick
+    # the swatch region; KEYFRAME seed to re-roll.
+    dict(name="texture_bomb_map",
+         red=f"(x + 0.5 + {_vcell_out('y')}) / width",
+         green=f"(y + 0.5 + {_vcell_out('z')}) / height",
+         blue="0.0", matte="1.0",
+         variables=[("scale", 130.0), ("seed", 0.0), ("jitter", 1.0), ("swatch", 0.2),
+                    ("soft", 0.35)],
+         formulas=_vcell_formulas(_VCELL_PAY_BOMB)),
+
     # Heat-haze ST map — UV offset from animated 3-octave fbm * 'amp'. KEYFRAME 'seed' to
     # shimmer. Same fbm field shifted on each axis so X/Y wobble independently.
     dict(name="heat_haze_map",
@@ -2007,6 +2096,9 @@ CATEGORY = {
     "kaleidoscope_map": "stmap_generators",
     "lens_distort_map": "stmap_generators",
     "glitch_block_map": "stmap_generators",
+    "voronoi_crystallize_map": "stmap_generators",
+    "voronoi_shuffle_map": "stmap_generators",
+    "texture_bomb_map": "stmap_generators",
     "heat_haze_map": "stmap_generators",
     "coc_from_depth": "stmap_generators",
     "chromatic_aberration_map": "stmap_generators",
@@ -2363,6 +2455,15 @@ DOCS = {
     "glitch_block_map": ("Block-shuffle ST map; hashes `blockSize` blocks and offsets them by `corruption`.",
                          "Datamosh / block-glitch — keyframe `corruption` to trigger, feed an STMap node.",
                          "none (generator → STMap)"),
+    "voronoi_crystallize_map": ("ST map sending every pixel to its voronoi cell's point — a downstream STMap crystallizes any texture into a stained-glass mosaic of itself.",
+                                "Generate a random organic pattern from any texture/plate (mosaic, stained glass, camouflage from a palette image); `jitter` 0 gives a square pixel-mosaic.",
+                                "none (generator → STMap)"),
+    "voronoi_shuffle_map": ("ST map offsetting each voronoi cell's UV by a per-cell random amount — `glitch_block_map`'s shuffle with organic cells.",
+                            "Shatter/collage a texture into randomly displaced organic chunks; `jitter` 0 reduces to the square-block glitch look.",
+                            "none (generator → STMap)"),
+    "texture_bomb_map": ("ST map for seamless-texture synthesis: each voronoi cell shows a random window from the `swatch` square around Centre, seams melted by `soft`.",
+                         "Grow a full-frame organic texture from a small clean region of any plate — no tiling grid, no visible clones; move Centre to choose the swatch.",
+                         "none (generator → STMap)"),
     "heat_haze_map": ("fbm-driven UV-offset ST map; `amp` strength, keyframe `seed` to shimmer.",
                       "Heat-haze / refraction wobble — feed an STMap node.",
                       "none (generator → STMap)"),
@@ -2659,6 +2760,7 @@ EXPECTS = {
     # stmap_generators
     "polar_to_cartesian": _STMAP, "kaleidoscope_map": _STMAP,
     "lens_distort_map": _STMAP, "glitch_block_map": _STMAP,
+    "voronoi_crystallize_map": _STMAP, "voronoi_shuffle_map": _STMAP, "texture_bomb_map": _STMAP,
     "heat_haze_map": _STMAP, "chromatic_aberration_map": _STMAP,
     "coc_from_depth": "depth raw in; outputs a 0..1 blur-amount map (Raw/Data)",
     # control_surfaces
@@ -4883,6 +4985,96 @@ displaced rectangles — a corrupted-codec / datamosh look.
 - **`blockSize`** = block size in pixels (smaller = finer shredding).
 - **`seed`** reshuffles which way each block jumps — keyframe it to re-randomise per frame.
 """ + _STMAP_NOTE,
+    "voronoi_crystallize_map": """
+## Notes
+
+A **crystallize / stained-glass ST map** — `red = U, green = V` feeding a downstream **STMap
+node** (this node → STMap **map/UV input**, texture → STMap **source input**). Output tagged
+**Raw/Data**.
+
+### What it does
+Builds a jittered voronoi cell field and sends **every pixel in a cell to the same source
+position — the cell's point**. The STMap then paints each cell with one flat sample of the
+texture: any image becomes a random organic mosaic of its own palette (stained glass,
+crystallize, camouflage-from-a-photo).
+
+### Controls
+- **`scale`** = cell size in pixels.
+- **`seed`** — re-rolls the whole pattern; **keyframe it** for a re-randomising mosaic.
+- **`jitter`** 0–100: 100 = fully organic cells, **0 = a perfect square grid** (a clean
+  pixel-mosaic of the texture).
+- **`soft`** 0–100 — melts the cell edges: the blend happens in **UV space** (the STMap
+  only samples once, so neighbouring cells' targets are blended into a smooth warp, not
+  cross-faded). 0 = hard cells with a thin antialiased boundary; 30–50 = melted
+  stained-glass; 100 = a fully smooth gradient field.
+
+### Limitation (accepted)
+Cells come from a **2×2 centre-jittered neighbourhood** (a 3×3 would blow the expression
+past the proven in-Flame length ceiling): at `jitter` 100 a small fraction of pixels near
+cell boundaries can land in the wrong cell — in practice invisible (same class of accepted
+error as `voronoi_manhattan`'s 3×3 gather).
+
+""" + _STMAP_NOTE,
+    "voronoi_shuffle_map": """
+## Notes
+
+An **organic block-shuffle ST map** — `red = U, green = V` feeding a downstream **STMap node**
+(this node → STMap **map/UV input**, texture → STMap **source input**). Output tagged
+**Raw/Data**.
+
+### What it does
+`glitch_block_map`'s trick with **voronoi cells instead of square blocks**: each cell's whole
+UV region is displaced by a per-cell random offset scaled by **`corruption`** (up to ±10% of
+the frame at 100, symmetric in X/Y — no scanline bias). The STMap tears the texture into
+displaced organic chunks: shatter, collage, biological glitch.
+
+### Controls
+- **`corruption`** 0–100 — the trigger. **At 0 the map is identity (nothing happens on
+  load — expected).** Keyframe 0 → 80 → 0 for a glitch hit.
+- **`scale`** = cell size in pixels; **`seed`** re-rolls cell shapes and jump directions.
+- **`jitter`** 0–100: 100 = organic cells, **0 = square blocks** (the `glitch_block_map`
+  look, minus its scanline-biased Y scaling).
+- **`soft`** 0–100 — blends the per-cell offsets into a smooth displacement field: 0 =
+  hard tearing, higher = organic warp (approaching a cellular `heat_haze_map`).
+
+### Limitation (accepted)
+Same 2×2 centre-jittered neighbourhood as `voronoi_crystallize_map` — rare wrong-cell
+pixels at `jitter` 100, invisible in the shuffle.
+
+""" + _STMAP_NOTE,
+    "texture_bomb_map": """
+## Notes
+
+A **texture-bombing ST map** for growing a seamless full-frame texture out of a small
+clean swatch — `red = U, green = V` feeding a downstream **STMap node** (this node →
+STMap **map/UV input**, texture → STMap **source input**). Output tagged **Raw/Data**.
+
+### What it does
+Covers the frame in jittered voronoi cells; each cell copies the source **translated so
+the cell shows a random window from the swatch square** (side = `swatch` % of frame
+height, anchored on the node's **Centre** — image middle by default, drag the Centre
+manipulator to sit it over the cleanest patch of your plate). `soft` blends neighbouring
+cells' translations in UV space, so seams become smooth organic warps instead of cuts.
+Because every cell shows a *different* sub-window, there is no tiling grid and no obvious
+cloning — the classic texture-bomb answer to "make more of this texture".
+
+### Controls
+- **`swatch`** 0–100 — the source square's side as % of frame height (default 20). Window
+  centres roam inside it; cells sample up to ~a cell radius beyond its edge.
+- **`scale`** = cell size in px (default 130). Smaller = finer scramble and more variety
+  but features chop smaller; keep it well under the swatch size in px or neighbouring
+  cells start showing near-identical windows.
+- **`soft`** 0–100 (default 35) — seam melt. 0 = hard patch edges; ~35 = organic blends;
+  higher smears more (fine detail stretches in the transition zones).
+- **`jitter`** (cell shape), **`seed`** (re-roll — keyframe for an evolving texture).
+
+### Workflow notes
+- Pick the swatch from a **feature-free, evenly-lit region** (grass, gravel, skin, wall):
+  bombing hides repetition, not lighting gradients — a gradient in the swatch becomes
+  visible blotching.
+- For a rock-solid render, park `seed` and render the STMap output once, then treat it
+  as a texture.
+""" + _STMAP_NOTE,
     "heat_haze_map": """
 ## Notes
 
@@ -5562,6 +5754,15 @@ DEPENDS = {
     "glitch_block_map": _dep("**this node** → **STMap**",
                              _DEP_STMAP + " Block-shuffle / datamosh — **keyframe `corruption`** "
                              "(0→100) to trigger; `seed` reshuffles the blocks."),
+    "voronoi_crystallize_map": _dep("**this node** → **STMap**",
+                                    _DEP_STMAP + " Crystallize — every voronoi cell samples ONE "
+                                    "point of the source (stained-glass mosaic); `seed` re-rolls."),
+    "voronoi_shuffle_map": _dep("**this node** → **STMap**",
+                                _DEP_STMAP + " Organic block-shuffle — **keyframe `corruption`** "
+                                "(0→100) to trigger; identity at 0; `jitter` 0 = square blocks."),
+    "texture_bomb_map": _dep("**this node** → **STMap**",
+                             _DEP_STMAP + " Texture bombing — grows a seamless texture from the "
+                             "`swatch` square around Centre; `soft` melts the seams."),
     "heat_haze_map": _dep("**this node** → **STMap**",
                           _DEP_STMAP + " fbm-driven shimmer — **keyframe `seed`** to animate the "
                           "wobble; `amp` sets strength."),
@@ -5746,6 +5947,25 @@ def _fmt_vars(variables, kinds=None):
 # neutral-default / missing-second-input traps, not bugs. Add an entry for any
 # setup whose result isn't self-evident on load.
 QUICK_TEST = {
+    "texture_bomb_map": """
+Wire Result → **STMap map/UV input** (32-bit float pipe), any texture/plate → STMap
+**source**. On load (`swatch` 20, `scale` 130, `soft` 35) the STMap output is the centre
+region of the source repeated across the whole frame in organic, soft-blended patches —
+no tiling grid, no hard seams. Drag the node's **Centre** to move the source square onto
+a cleaner patch; `soft` 0 shows the raw cell cuts; keyframe `seed` to re-roll per frame.
+""",
+    "voronoi_crystallize_map": """
+Wire Result → **STMap map/UV input** (keep the pipe **32-bit float**) and any colourful
+image → the STMap's **source**. On load (`scale` 48, `jitter` 100) the STMap output is a
+stained-glass mosaic of the source in ~48 px organic cells. `jitter` 0 → square mosaic;
+keyframe `seed` to re-roll per frame.
+""",
+    "voronoi_shuffle_map": """
+Wire Result → **STMap map/UV input** (32-bit float pipe), a texture → STMap **source**. On
+load nothing changes (`corruption` 0 = identity — that's the neutral default). Set
+`corruption` **20** → the texture tears into displaced organic chunks; `jitter` 0 → square
+blocks; keyframe `corruption` 0→80→0 for a glitch hit.
+""",
     # ── experimental (4-wide pack, 2026-07-23 — re-verify in Flame) ──
     "channel_pack": """
 Wire FOUR different greyscale clips/mattes: A → **Matte 1**, B → **Matte 2**, C → **Front 1**,
@@ -6056,6 +6276,9 @@ RESCALE = {
     "uv_transform": {"panX": "pct", "panY": "pct", "zoom": "pct"},
     "vibrance": {"saturation": "pct", "skinProtect": "pct", "vibrance": "pct"},
     "voronoi_edges": {"edgeW": "pct"},
+    "voronoi_crystallize_map": {"soft": "pct"},
+    "voronoi_shuffle_map": {"corruption": "pct", "soft": "pct"},
+    "texture_bomb_map": {"swatch": "pct", "soft": "pct"},
     "wave_interference": {"phase": "deg"},
     "white_balance": {"gainR": "pct", "gainG": "pct", "gainB": "pct"},
     "zone_plate": {"freq": 10000},

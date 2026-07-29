@@ -1,7 +1,7 @@
 # Project status
 
 *Hand-maintained dashboard — update alongside CLAUDE.md/README on library changes
-(`/sync-docs` does not manage this file). Last updated: **2026-07-28**.*
+(`/sync-docs` does not manage this file). Last updated: **2026-07-29**.*
 
 ## Library
 
@@ -10,10 +10,16 @@
 | `setups/Uploaded to Logik-Portal/` | 112 | Verified in Flame 2027.1, published to the Logik Portal |
 | `setups/WORK IN PROGRESS/` | 45 | Held back; every `.md` has a "### Quick test" recipe |
 | `setups/_READY_FOR_LOGIK/` | 1 | `hsv_color/hsv_grade` — Flame-verified 2026-07-23, staged for next Portal upload |
-| **Total** | **158** | Validator: 0 errors / 0 warnings · glslangValidator: all compile |
+| `setups/stmap_generators/` (fallback) | 3 | NEW 2026-07-29: `voronoi_crystallize_map` + `voronoi_shuffle_map` + `texture_bomb_map` — ✅ all three VERIFIED in Flame 2026-07-29 (weighted build); awaiting user sort |
+| **Total** | **161** | Validator: 0 errors / 0 warnings · glslangValidator: all compile |
 
 ## Pending verification / attention
 
+- **`voronoi_crystallize_map` / `voronoi_shuffle_map` / `texture_bomb_map`**
+  (`setups/stmap_generators/` fallback) — ✅ **all three verified in Flame 2026-07-29**
+  (the final weighted-blend build, after an earlier argmin build of the first two was
+  also verified). Only remaining action: the user sorts them into the layout / next
+  Portal batch. Reference pairs in `demo_images/stmap_demos/`.
 - ⚠ **UI drag-range rescale (2026-07-28) — the whole library changed; NOTHING re-verified
   in Flame yet.** 368 variables across 106 setups were rescaled to drag-friendly UI units
   (0–100 %, degrees, ÷N — see the "UI drag-range rescale" block in `tools/generate_setups.py`).
@@ -30,6 +36,30 @@
   eyeballed in Flame; their Quick tests flag exactly what to confirm.
 - **Next Portal batch** (user's call): now effectively the whole library (rescale), plus the
   4-wide pack pair + `hsv_grade`.
+
+## 2026-07-29 session log
+
+- **`soft` cell-edge melting + `texture_bomb_map`.** The argmin core was replaced by an
+  inverse-power **weighted UV blend** (`w = 1/(d²ᵉ + ε)`, `e = mix(12, 1.5, soft)`) —
+  simpler AND shorter than the compare-select chain; `soft` 0 ≈ hard cells (thin AA
+  boundary), 100 = smooth warp field. Softness must live in UV space because the
+  downstream STMap samples only once. `voronoi_crystallize_map`/`voronoi_shuffle_map`
+  gained `soft` (default 0); NEW **`texture_bomb_map`** grows a seamless full-frame
+  texture from the `swatch` square around Centre (each cell = a random source window,
+  translations blended by `soft`; defaults swatch 20 / scale 130 / soft 35). The user
+  verified both voronoi maps in Flame BEFORE the rework (proving the argmin chain, now
+  retired) and then **verified all three weighted-build setups in Flame the same day**. `stmap_demos.py` updated (14 tools).
+
+- **Two new ST-map setups: `voronoi_crystallize_map` + `voronoi_shuffle_map`** — the
+  user's "glitch_block_map × voronoi on a texture" idea. Shared voronoi cell-ARGMIN
+  machinery (`_vcell_*` builders): 2×2 CENTRE-JITTERED neighbourhood with a vec3
+  compare-select chain in the formula slots (a 3×3 argmin would ~16× the expression,
+  past the proven length ceiling; rare wrong-cell pixels at jitter 100 — accepted).
+  Crystallize = stained-glass mosaic of any texture (STMap downstream); shuffle =
+  organic-cell block displacement (`corruption` 0 = identity on load, `jitter` 0 =
+  square blocks). Landed in the `setups/<category>/` fallback; `stmap_demos.py` gained
+  both (exact GLSL math; stale scratchpad path for `arch_base.png` also fixed) and
+  regenerated everything byte-identical except the two contact sheets.
 
 ## 2026-07-28 session log
 

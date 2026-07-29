@@ -12,13 +12,11 @@ import numpy as np
 import OpenEXR
 from PIL import Image, ImageDraw, ImageFont
 
-SCRATCH = ("/private/tmp/claude-509/-Volumes-Flame-Archive-AI-Projects-claude-projects-"
-           "flame-flame-pixel-expression/3cdbe482-5db9-40b4-997e-c0b7e1ab9faa/scratchpad")
 OUT = "demo_images/stmap_demos"
 os.makedirs(OUT, exist_ok=True)
 
 # ---- source image, bottom-up orientation (y = 0 at the bottom, like the node) ----
-photo = np.asarray(Image.open(f"{SCRATCH}/arch_base.png").convert("RGB")).astype(np.float64) / 255.0
+photo = np.asarray(Image.open(f"{OUT}/arch_base.png").convert("RGB")).astype(np.float64) / 255.0
 photo = photo[::-1]
 H, W = photo.shape[:2]
 ys, xs = np.mgrid[0:H, 0:W].astype(np.float64)
@@ -119,6 +117,60 @@ corr = 0.6
 U = (xs + 0.5) / W + (h2(bx, by, 0.0) - 0.5) * corr * 0.2
 V = (ys + 0.5) / H + (h2(bx, by, 7.0) - 0.5) * corr * 0.05
 results["glitch_block_map (corruption 0.6)"] = (map_img(U, V), warp(photo, U, V))
+
+# ---- voronoi cell-blend family (2026-07-29; soft rework same day) ------------------
+# EXACT emitted GLSL math: 2x2 centre-jittered cells, inverse-power weighted blend
+# w = 1/(d2^e + 1e-6), e = mix(12, 1.5, soft). crystallize/shuffle at soft 0 (default),
+# texture_bomb at its defaults (swatch 20, scale 130, soft 35).
+def vhash2(a, b, k=(127.1, 311.7, 269.5, 183.3)):
+    n1 = np.sin(a * k[0] + b * k[1]) * 43758.5453
+    n2 = np.sin(a * k[2] + b * k[3]) * 43758.5453
+    return n1 - np.floor(n1), n2 - np.floor(n2)
+
+def vcell_blend(scale, seed, jit, soft, payload):
+    """payload(cx, cy, ptx, pty) -> (vx, vy); returns weighted-blended (vx, vy)."""
+    vpx, vpy = xs / scale + seed, ys / scale + seed * 1.3
+    vbx, vby = np.floor(vpx - 0.5), np.floor(vpy - 0.5)
+    e = 12.0 + (1.5 - 12.0) * soft
+    sw = np.zeros_like(vpx); sx = np.zeros_like(vpx); sy = np.zeros_like(vpx)
+    for oy in (0.0, 1.0):
+        for ox in (0.0, 1.0):
+            cxx, cyy = vbx + ox, vby + oy
+            h1, h2 = vhash2(cxx, cyy)
+            ptx = cxx + 0.5 + jit * (h1 - 0.5) * 0.999
+            pty = cyy + 0.5 + jit * (h2 - 0.5) * 0.999
+            d2 = (vpx - ptx) ** 2 + (vpy - pty) ** 2
+            w = 1.0 / (d2 ** e + 1e-6)
+            vx, vy = payload(cxx, cyy, ptx, pty)
+            sw += w; sx += w * vx; sy += w * vy
+    return sx / sw, sy / sw
+
+VSC, VSEED, VJIT = 48.0, 0.0, 1.0
+
+bx_, by_ = vcell_blend(VSC, VSEED, VJIT, 0.0, lambda cx, cy, ptx, pty: (ptx, pty))
+U = (bx_ - VSEED) * VSC / W
+V = (by_ - VSEED * 1.3) * VSC / H
+results["voronoi_crystallize_map (scale 48)"] = (map_img(U, V), warp(photo, U, V))
+
+def _shuf_pay(cx, cy, ptx, pty):
+    r1, r2 = vhash2(cx, cy, (419.2, 371.9, 547.3, 193.7))
+    return r1 - 0.5, r2 - 0.5
+ox_, oy_ = vcell_blend(VSC, VSEED, VJIT, 0.0, _shuf_pay)
+vcorr = 0.6
+U = (xs + 0.5) / W + ox_ * vcorr * 0.2
+V = (ys + 0.5) / H + oy_ * vcorr * 0.2
+results["voronoi_shuffle_map (corruption 0.6)"] = (map_img(U, V), warp(photo, U, V))
+
+BSC, SWATCH, BSOFT = 130.0, 0.20, 0.35
+def _bomb_pay(cx, cy, ptx, pty):
+    r1, r2 = vhash2(cx, cy, (419.2, 371.9, 547.3, 193.7))
+    wx = CX + (r1 - 0.5) * SWATCH * H - (ptx - VSEED) * BSC
+    wy = CY + (r2 - 0.5) * SWATCH * H - (pty - VSEED * 1.3) * BSC
+    return wx, wy
+tx_, ty_ = vcell_blend(BSC, VSEED, VJIT, BSOFT, _bomb_pay)
+U = (xs + 0.5 + tx_) / W
+V = (ys + 0.5 + ty_) / H
+results["texture_bomb_map (swatch 20, soft 35)"] = (map_img(U, V), warp(photo, U, V))
 
 # ---- uv_transform (zoom 1.5, panX 0.1) --------------------------------------------
 U = 0.5 + ((xs + 0.5) / W - 0.5) / 1.5 - 0.1

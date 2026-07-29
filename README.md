@@ -1,6 +1,6 @@
 # Pixel Expression Setup Library
 
-**158 ready-to-load `.pixel_expression_node` setups** translating the best Nuke expression
+**161 ready-to-load `.pixel_expression_node` setups** translating the best Nuke expression
 examples to Flame GLSL, plus **unconventional / experimental / utility** setups (fractals,
 ST-map generators, painted control surfaces, stylization, optics/physics, diagnostics).
 Load via the node's setup browser. **Connect inputs in Batch** — wiring isn't stored in these
@@ -26,10 +26,10 @@ Tooling (in `tools/`):
   `Uploaded to Logik-Portal`/`WORK IN PROGRESS` layout survives a regenerate.
 - `tools/validate_setups.py` — sanity sweep: XML well-formedness, slot counts, balanced parens,
   reserved-name collisions, and undefined-identifier checks (catches variable typos).
-  Run after any edit; current status: **158 setups, 0 errors, 0 warnings**.
+  Run after any edit; current status: **161 setups, 0 errors, 0 warnings**.
 - `tools/glsl_compile_check.py` — optional pre-Flame gate: compiles every setup's GLSL with
   `glslangValidator` (`brew install glslang`) to catch real compile errors the static checker
-  can't. Current status: **all 158 compile, 0 errors**. A proxy for — not a replacement for — a
+  can't. Current status: **all 161 compile, 0 errors**. A proxy for — not a replacement for — a
   real in-Flame load.
 
 **Live-Flame status:** ✅ **done for everything uploaded.** A Pixel Expression node update
@@ -37,9 +37,12 @@ Tooling (in `tools/`):
 new format and re-verified from scratch; that pass concluded with the **2026-07-22 Logik Portal
 upload — all 112 setups in `Uploaded to Logik-Portal/` are verified to work in Flame 2027.1** (111 in the
 original upload, plus `despill_blue`, built and verified by the user in Flame on 2026-07-23). The 45 in
-`WORK IN PROGRESS/` pass the validator and offline GLSL compile-check (as do all 158) but weren't
+`WORK IN PROGRESS/` pass the validator and offline GLSL compile-check (as do all 161) but weren't
 uploaded, and two of them (`radial_ramp`, `palette_quantize`) carry 2026-07-21 bug-fixes that
 were never re-verified in Flame. Eval history: `documentation/live_flame_eval_progress.md`.
+Three setups added 2026-07-29 (`voronoi_crystallize_map`, `voronoi_shuffle_map`,
+`texture_bomb_map` — see the ST-map table) live in the `setups/stmap_generators/`
+fallback — **all three verified in Flame 2026-07-29**, not yet on the Portal.
 
 Every setup also has a companion `<name>.md` next to it with **What it does / Use case /
 Inputs / Expects (colour space) / Variables** — generated from the same script, so the
@@ -78,6 +81,8 @@ setups/
     noise/              optics_physics/       pattern_generators/ stylization/
     uv_distortion/      + 4 loose files (box_matte, id_isolate,
                           normal_renormalize, position_range_remap)
+  stmap_generators/ # 3 — NEW 2026-07-29 fallback, Flame-verified, awaiting sort:
+                    #     voronoi_crystallize_map, voronoi_shuffle_map, texture_bomb_map
 tools/         generate_setups.py  validate_setups.py  glsl_compile_check.py
 documentation/ file-format, Nuke→Flame translations, cheatsheet, node docs,
                pixelexpression1.pixel_expression_node (OLD pre-PR245 format example)
@@ -385,6 +390,13 @@ Each OUTPUTS a map for a **downstream node** (STMap, or a variable-blur/Defocus 
 | `kaleidoscope_map` | Mirror-folds angular space into `segments` wedges around Centre | none (generator → STMap) | `segments` (6.0), `rot` (0) |
 | `lens_distort_map` | Radial barrel/pincushion ST map (`k1`,`k2`) with anamorphic `squeeze` around Centre. | none (generator → STMap) | `k1` (10), `k2` (0), `squeeze` (100) |
 | `polar_to_cartesian` | Polar/rectangular ST map around Centre | none (generator → STMap) | `twist` (0), `zoom` (100) |
+| `voronoi_crystallize_map` | Stained-glass/crystallize mosaic — every voronoi cell samples ONE source point; `soft` melts the edges | none (generator → STMap) | `scale` (48), `seed` (0), `jitter` (100), `soft` (0) |
+| `voronoi_shuffle_map` | Organic voronoi-cell block-shuffle (`glitch_block_map` with organic cells; `jitter` 0 = square blocks) | none (generator → STMap) | `scale` (48), `seed` (0), `jitter` (100), `corruption` (0), `soft` (0) |
+| `texture_bomb_map` | Seamless-texture synthesis: cells show random windows from the `swatch` square around Centre, seams melted by `soft` | none (generator → STMap) | `scale` (130), `seed` (0), `jitter` (100), `swatch` (20), `soft` (35) |
+
+*The three cell-blend setups (added 2026-07-29) are in the `setups/stmap_generators/`
+fallback folder — **all three verified in Flame 2026-07-29**, not yet on the Portal.
+Reference pairs: `demo_images/stmap_demos/`.*
 
 ### `Uploaded to Logik-Portal/experimental/` (was `control_surfaces/`)
 Front 2 / Matte 2 as a painted control surface; plus the two-outputs-at-once trick.

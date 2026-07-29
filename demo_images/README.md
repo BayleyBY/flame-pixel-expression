@@ -77,7 +77,9 @@ into a lighting AOV. Explicit names in the wild: *unoccluded diffuse*, `diffuse_
 `uv_test_chart` from `utility/`), the UV map with the setup's exact GLSL math
 (bottom-up y, centre = image middle) and then applies it the way Flame's **STMap node**
 would (bilinear resample at `(U·W, V·H)`). Each tool gets `<name>_map.png` +
-`<name>_result.png`, summarised in `stmap_contact_sheet_1/2.png`.
+`<name>_result.png`, summarised in `stmap_contact_sheet_1/2.png`. (2026-07-29: includes
+the new `voronoi_crystallize_map` / `voronoi_shuffle_map` pairs — bit-identical hash math,
+crystallize at defaults, shuffle at `corruption` 60.)
 
 - **Sources:** `arch_base.png` (Nano Banana; rectilinear facade — straight lines make
   warps legible) and `uv_test_chart.png` (built from that setup's own GLSL; used for
