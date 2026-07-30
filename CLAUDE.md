@@ -33,8 +33,10 @@ status — **this layout is hand-managed by the user; do not "fix" it back to fl
   here: `radial_ramp` and `palette_quantize`.
 - **`setups/stmap_generators/` (fallback, since 2026-07-29)** — the four voronoi-cell
   ST maps (`voronoi_crystallize_map`, `voronoi_shuffle_map`, `texture_bomb_map`,
-  `stamp_scatter_map`), **all verified in Flame 2026-07-29** but not yet sorted into the
-  hand-managed layout or uploaded. See the "Folders" section for what they do.
+  `stamp_scatter_map`), **all verified in Flame** (2026-07-29; `stamp_scatter_map`'s
+  OutMatte reworked to the F2−F1 cell-edge lines and re-verified 2026-07-30) but not yet
+  sorted into the hand-managed layout or uploaded. See the "Folders" section for what
+  they do.
 - ⚠ Since the 2026-07-28 **UI drag-range rescale** (see its section below), every Portal
   copy is stale: the whole published set differs from the regenerated files until the
   user re-uploads (rendered output at defaults is unchanged by construction).
@@ -200,6 +202,10 @@ files and their companion `.md` docs are generated from it.
 - `flame_batch_demo/` — the user's untracked Flame Batch exports (user-managed; note the
   `.gitignore` only covers `*.pixel_expression_node.p`, so `.batch.p` files would be swept
   into a blanket `git add`).
+- **Transient sharing zips:** the user occasionally zips setups inside `setups/` to share
+  them (e.g. `stamp_scatter_map.pixel_expression_node.zip`, 2026-07-30) and deletes them
+  after. Untracked and user-managed — never commit them (another reason to stage files
+  explicitly rather than blanket `git add`).
 
 ## File format facts (the non-obvious ones)
 - Single-line XML: `<Setup><Base>…</Base><State>…</State></Setup>`.
