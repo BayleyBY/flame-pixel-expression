@@ -1,7 +1,7 @@
 # Project status
 
 *Hand-maintained dashboard — update alongside CLAUDE.md/README on library changes
-(`/sync-docs` does not manage this file). Last updated: **2026-07-29**.*
+(`/sync-docs` does not manage this file). Last updated: **2026-07-30**.*
 
 ## Library
 
@@ -17,7 +17,8 @@
 
 - **The four voronoi-cell maps** (`voronoi_crystallize_map` / `voronoi_shuffle_map` /
   `texture_bomb_map` / `stamp_scatter_map`, in the `setups/stmap_generators/` fallback) —
-  ✅ **all verified in Flame 2026-07-29** (final builds). Only remaining action: the user
+  ✅ **all verified in Flame** (2026-07-29; stamp_scatter's reworked cell-edge matte
+  re-verified 2026-07-30). Only remaining action: the user
   sorts them into the layout / next Portal batch. Pairs in `demo_images/stmap_demos/`.
 - ⚠ **UI drag-range rescale (2026-07-28) — the whole library changed; NOTHING re-verified
   in Flame yet.** 368 variables across 106 setups were rescaled to drag-friendly UI units
@@ -35,6 +36,21 @@
   eyeballed in Flame; their Quick tests flag exactly what to confirm.
 - **Next Portal batch** (user's call): now effectively the whole library (rescale), plus
   the 4-wide pack pair, `hsv_grade`, and the four verified voronoi-cell maps.
+
+## 2026-07-30 session log
+
+- **`stamp_scatter_map` matte reworked (user request): soft-disc coverage → voronoi
+  cell-edge lines. ✅ VERIFIED in Flame 2026-07-30.** OutMatte is now the F2−F1 crack network (`voronoi_edges`' look)
+  computed from the SAME four candidate points as the stamps, so the lines trace the
+  exact boundaries between stamps at any `jitter`/`seed`. `soft` (obsolete with the
+  coverage gone) replaced by `edgeW` (line width, % of a cell, default 8); comp stamps
+  through their own alpha now. Second-min of 4 done with pairwise min/max algebra
+  (`F2 = min(max(minA, minB), min(maxA, maxB))`, verified ≡ sort) — matte expr 3653
+  chars, no formula changes. Known limit documented: the 2×2 window makes ~1.6% of
+  line pixels bloom/thin at `jitter` 100 (measured vs a ground-truth window; exact at
+  ≤ 70) — same accepted class as the stamp pick itself. `_stamp_cov()` → `_stamp_dist()`
+  in the generator; demo pair + contact sheet 2 regenerated (offline sim eyeballed:
+  clean crack network). The user confirmed it works in Flame the same day.
 
 ## 2026-07-29 session log
 

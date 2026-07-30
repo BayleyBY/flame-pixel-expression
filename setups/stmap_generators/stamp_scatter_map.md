@@ -1,6 +1,6 @@
 # stamp_scatter_map
 
-**What it does:** ST map that stamps the WHOLE source image once per voronoi cell, each stamp randomly rotated (`rotVar`) and sized (`sizeVar`); matte = soft coverage (feather `soft`).
+**What it does:** ST map that stamps the WHOLE source image once per voronoi cell, each stamp randomly rotated (`rotVar`) and sized (`sizeVar`); matte = the voronoi cell-edge lines (`edgeW` width).
 
 **Use case:** Scatter a decal/logo/element (leaf, blob, texture tile) into a full-frame pattern with no clone look — every stamp lands at its own angle and scale.
 
@@ -8,14 +8,14 @@
 
 **Expects:** any input; outputs an ST/UV map — tag output Raw/Data
 
-**Variables:** `scale` (190.0), `seed` (0.0), `jitter` (100 %), `stampSize` (150.0), `sizeVar` (50 %), `rotVar` (360°), `soft` (25 %)
+**Variables:** `scale` (190.0), `seed` (0.0), `jitter` (100 %), `stampSize` (150.0), `sizeVar` (50 %), `rotVar` (360°), `edgeW` (8 %)
 
 _**%** = drag-friendly percentage (UI 100 = 1.0 internally); **°** = degrees._
 
 ## Node dependencies
 **Pipeline:** **this node** → **STMap**
 
-Outputs a 0..1 **ST/UV map** (`red`=U, `green`=V) — *coordinates*, not a warped image. On its own it looks like a red/green gradient and changes nothing. Wire its output into a downstream **STMap** node's map/UV input, and the plate you want warped into the STMap's source — the STMap does the re-sample (the pixel gather this node can't do). **Tag the map Raw/Data**; colour-managing a coordinate map corrupts the warp. Stamp scatter — the source IS the stamp (full-frame, alpha or clean padding); each cell renders one randomly rotated/sized copy. OutMatte = soft coverage matte (wire Matte 1; `soft` feathers).
+Outputs a 0..1 **ST/UV map** (`red`=U, `green`=V) — *coordinates*, not a warped image. On its own it looks like a red/green gradient and changes nothing. Wire its output into a downstream **STMap** node's map/UV input, and the plate you want warped into the STMap's source — the STMap does the re-sample (the pixel gather this node can't do). **Tag the map Raw/Data**; colour-managing a coordinate map corrupts the warp. Stamp scatter — the source IS the stamp (full-frame, alpha or clean padding); each cell renders one randomly rotated/sized copy; comp through the stamp's own alpha. OutMatte = the voronoi cell-edge lines (`edgeW` width; wire Matte 1).
 
 See `documentation/node_dependencies.md` for the full wiring guide.
 
@@ -30,11 +30,9 @@ input**). Output tagged **Raw/Data**.
 ### The stamp image
 Prepare the stamp as a **full-frame image of the element with generous clean padding**:
 ideally **with alpha** (the STMap resamples RGBA, so transparent padding comps cleanly
-over any background), or at least a uniform border colour — pixels outside a stamp
-sample the source's clamped edge, so a dirty border smears streaks into the gaps.
-OutMatte carries a **soft coverage matte** — a `soft`-feathered disc around every stamp,
-summed — use it as the comp matte (multiply with the stamp's own alpha when it has one);
-wire **Matte 1** to render it, as always.
+over any background — **the stamp's own alpha is the comp matte**), or at least a uniform
+border colour — pixels outside a stamp sample the source's clamped edge, so a dirty
+border smears streaks into the gaps.
 
 ### Controls
 - **`scale`** = cell size in px (spacing between stamps; default 190).
@@ -44,16 +42,28 @@ wire **Matte 1** to render it, as always.
 - **`rotVar`** 0–360° — per-stamp random rotation range (360 = fully random orientation,
   0 = all upright).
 - **`sizeVar`** 0–100 — per-stamp random size range (100 ≈ ±50%; 0 = all equal).
-- **`soft`** 0–100 (default 25) — feathers the OutMatte coverage: stamp edges fade out,
-  and where a stamp is cut by its cell boundary the fade hides the cut. Comp through
-  OutMatte to get the softness (the RGB stamps themselves stay rigid).
+- **`edgeW`** 0–100 (default 8) — width of the OutMatte cell-edge lines, as a fraction
+  of the cell (100 = a full cell wide).
 - **`jitter`** (placement randomness), **`seed`** (re-roll — keyframe to re-scatter).
 
-### Why the softness lives in the MATTE (not the UV)
+### OutMatte = the voronoi cell-wall lines
+OutMatte draws the **F2−F1 crack network** (`voronoi_edges`' look) computed from the
+**same four candidate points the stamps use**, so the lines trace the exact boundaries
+between stamps — at any `jitter`, any `seed`. Use it to grout the gaps (borders/leading
+between stamps), stroke the cells, or invert it for a cell-interior mask; wire
+**Matte 1** to render it, as always. Comp the stamps themselves through the stamp
+image's own alpha (the matte is the lines, not a coverage matte).
+
+Known limit (shared with the whole `_vcell_*` family's 2×2 candidate window): at
+`jitter` 100 roughly 1–2% of pixels can bloom or briefly thin a line — the same spots
+where the stamp pick itself can glitch; at `jitter` ≤ 70 the lines are essentially
+exact. A 3×3 window would fix it but ~3× the expression, past the length ceiling.
+
+### Why the cell pick is hard (no `soft` UV blend)
 Each pixel belongs to exactly ONE stamp, so the cell is selected with a hard argmin —
 blending two stamps' coordinate frames (the `soft` UV blend of the sibling setups) sweeps
-colour streaks across the gaps between stamps. Instead, `soft` feathers a rotation-free
-**disc of coverage per stamp on OutMatte**: the picture stays rigid, the matte melts.
+colour streaks across the gaps between stamps. The picture stays rigid; cell-boundary
+cuts on oversized stamps are visible, so keep `stampSize` under ~0.8 × `scale`.
 
 ### ST-map precision (live-Flame lesson, 2026-07-23)
 - **Keep the map 32-bit float end-to-end.** UV coordinates need sub-pixel precision: at
@@ -71,5 +81,6 @@ centred, with alpha or clean padding) → STMap **source**. On load (`scale` 190
 `stampSize` 150, `rotVar` 360°, `sizeVar` 50) the STMap output is the element scattered
 across the frame, every copy at a different angle and size, no two alike. `rotVar` 0 +
 `sizeVar` 0 → identical clones (the look this setup exists to avoid); keyframe `seed` to
-re-scatter. Wire Matte 1 and comp through **OutMatte** (× the stamp's alpha): `soft` 25
-gives feathered edges that also hide any cell-boundary cuts; `soft` 0 = crisp.
+re-scatter; comp the stamps through the stamp's own alpha. Wire Matte 1 — **OutMatte**
+draws the voronoi **cell-wall lines** (`edgeW` 8) tracing the exact boundaries between
+stamps; view OutMatte alone to check: a crack network like `voronoi_edges`.

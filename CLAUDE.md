@@ -298,8 +298,8 @@ seven-segment builders `_seven_seg_expr()`/`_seg_bar()`/`_seg_eq()` + `_SEG_ON`/
 section. `stylization/` setups are collected in a `_STYLIZATION` list appended to `SETUPS`.
 Added 2026-07-29: the **voronoi-cell family** — `_vcell_formulas()`/`_vcell_contrib()` (2×2
 centre-jittered cells, inverse-power weighted UV blend, `soft` melts edges; used by
-crystallize/shuffle/texture_bomb) and `_vcell_argmin_*` + `_STAMP_*`/`_stamp_cov()` (hard
-argmin + `mat2` rotation + soft-disc coverage matte; used by `stamp_scatter_map` — UV
+crystallize/shuffle/texture_bomb) and `_vcell_argmin_*` + `_STAMP_*`/`_stamp_dist()` (hard
+argmin + `mat2` rotation + F2−F1 cell-edge matte; used by `stamp_scatter_map` — UV
 blending is wrong for discrete stamps, it streaks colour across the gaps). The crypto
 pickers' `idByte1-4` → `uintBitsToFloat` formula is the pattern for values beyond the
 ±5000 typed-entry clamp (see gotchas).
@@ -322,9 +322,12 @@ colours): crystallize = stained-glass mosaic of a texture; shuffle = organic cel
 displacement; texture_bomb = seamless-texture synthesis from the `swatch` square around
 Centre. `stamp_scatter_map` instead uses a HARD argmin (`_vcell_argmin_*` — blending two
 stamps' UV frames streaks colour across the gaps) to stamp the whole source once per
-cell at per-cell random rotation/size (`mat2`, Flame-proven); OutMatte = summed
-soft-disc coverage (`soft` feathers it — softness lives in the matte, the RGB stays
-rigid). **All four verified in Flame 2026-07-29.** Pairs in `demo_images/stmap_demos/`.
+cell at per-cell random rotation/size (`mat2`, Flame-proven); OutMatte = the F2−F1
+**voronoi cell-edge lines** (`edgeW` width; same points as the stamps so the lines trace
+the exact stamp boundaries; comp stamps via their own alpha. Replaced the original
+soft-disc coverage matte 2026-07-30, verified in Flame the same day).
+**All four verified in Flame** (2026-07-29; stamp_scatter's new matte 2026-07-30).
+Pairs in `demo_images/stmap_demos/`.
 
 **`WORK IN PROGRESS/` (45 — held back; every `.md` here has a "### Quick test" recipe):**
 `color_grade` `depth_tools` `hsv_color` `matte_combine` `noise` `optics_physics`

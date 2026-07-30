@@ -394,11 +394,12 @@ Each OUTPUTS a map for a **downstream node** (STMap, or a variable-blur/Defocus 
 | `voronoi_crystallize_map` | Stained-glass/crystallize mosaic — every voronoi cell samples ONE source point; `soft` melts the edges | none (generator → STMap) | `scale` (48), `seed` (0), `jitter` (100), `soft` (0) |
 | `voronoi_shuffle_map` | Organic voronoi-cell block-shuffle (`glitch_block_map` with organic cells; `jitter` 0 = square blocks) | none (generator → STMap) | `scale` (48), `seed` (0), `jitter` (100), `corruption` (0), `soft` (0) |
 | `texture_bomb_map` | Seamless-texture synthesis: cells show random windows from the `swatch` square around Centre, seams melted by `soft` | none (generator → STMap) | `scale` (130), `seed` (0), `jitter` (100), `swatch` (20), `soft` (35) |
-| `stamp_scatter_map` | Stamps the whole source once per cell, each randomly rotated/sized — decal scatter with no clone look; OutMatte = soft coverage matte | none (generator → STMap; + Matte 1 for OutMatte) | `scale` (190), `stampSize` (150), `rotVar` (360°), `sizeVar` (50), `soft` (25), `jitter` (100), `seed` (0) |
+| `stamp_scatter_map` | Stamps the whole source once per cell, each randomly rotated/sized — decal scatter with no clone look; OutMatte = the voronoi cell-edge lines (comp stamps via their own alpha) | none (generator → STMap; + Matte 1 for OutMatte) | `scale` (190), `stampSize` (150), `rotVar` (360°), `sizeVar` (50), `edgeW` (8), `jitter` (100), `seed` (0) |
 
 *The four voronoi-cell setups (added 2026-07-29) are in the `setups/stmap_generators/`
-fallback folder — **all four verified in Flame 2026-07-29**, none on the Portal yet.
-Reference pairs: `demo_images/stmap_demos/`.*
+fallback folder — **all four verified in Flame** (2026-07-29; `stamp_scatter_map`'s
+OutMatte changed to the cell-edge lines and re-verified 2026-07-30), none on the Portal
+yet. Reference pairs: `demo_images/stmap_demos/`.*
 
 ### `Uploaded to Logik-Portal/experimental/` (was `control_surfaces/`)
 Front 2 / Matte 2 as a painted control surface; plus the two-outputs-at-once trick.

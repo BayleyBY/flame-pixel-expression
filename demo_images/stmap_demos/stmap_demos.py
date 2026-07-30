@@ -209,26 +209,24 @@ ssize = SSTAMP * np.maximum(1.0 + (r2_ - 0.5) * SSIZEV, 0.05)
 slx = (sp1 - sptx) * SSC; sly = (sp2 - spty) * SSC
 U = 0.5 + (np.cos(sang) * slx - np.sin(sang) * sly) / ssize
 V = 0.5 + (np.sin(sang) * slx + np.cos(sang) * sly) / ssize
-# OutMatte: summed soft-disc coverage (soft 0.25 default) — comp = alpha * matte
-ssoft = 0.25
-scov = np.zeros_like(sp1)
+# OutMatte: F2−F1 voronoi cell-wall lines (edgeW 0.08 default) — same candidate
+# points as the stamps, so the lines trace the boundaries. Comp = stamp alpha only.
+sedgew = 0.08
+sdists = []
 for oy in (0.0, 1.0):
     for ox in (0.0, 1.0):
         cxx, cyy = sb1 + ox, sb2 + oy
         h1, h2 = vhash2(cxx, cyy)
         ptx = cxx + 0.5 + VJIT * (h1 - 0.5) * 0.999
         pty = cyy + 0.5 + VJIT * (h2 - 0.5) * 0.999
-        _, rr2 = vhash2(cxx, cyy, (419.2, 371.9, 547.3, 193.7))
-        ssz = SSTAMP * np.maximum(1.0 + (rr2 - 0.5) * SSIZEV, 0.05)
-        t = np.clip((np.hypot(sp1 - ptx, sp2 - pty) * SSC / ssz
-                     - (0.55 * (1 - ssoft) - 0.002)) / (0.55 - (0.55 * (1 - ssoft) - 0.002)), 0, 1)
-        scov += 1.0 - t * t * (3 - 2 * t)
-scov = np.clip(scov, 0, 1)
+        sdists.append(np.hypot(sp1 - ptx, sp2 - pty))
+sdsort = np.sort(np.stack(sdists), axis=0)
+t = np.clip((sdsort[1] - sdsort[0]) / sedgew, 0, 1)
+sedge = 1.0 - t * t * (3 - 2 * t)
 sres = warp(np.ascontiguousarray(stamp_rgba), U, V)
-sal = sres[..., 3:4] * scov[..., None]
-sres = (sres[..., :3] * (sal / np.maximum(sres[..., 3:4], 1e-6))
-        + np.array([0.10, 0.09, 0.08]) * (1 - sal))
-results["stamp_scatter_map (rot 360, soft 25)"] = (map_img(U, V, scov), sres)
+sal = sres[..., 3:4]
+sres = sres[..., :3] + np.array([0.10, 0.09, 0.08]) * (1 - sal)
+results["stamp_scatter_map (rot 360, edgeW 8)"] = (map_img(U, V, sedge), sres)
 
 # ---- uv_transform (zoom 1.5, panX 0.1) --------------------------------------------
 U = 0.5 + ((xs + 0.5) / W - 0.5) / 1.5 - 0.1
