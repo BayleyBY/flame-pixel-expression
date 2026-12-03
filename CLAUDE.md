@@ -260,6 +260,12 @@ files and their companion `.md` docs are generated from it.
   **VERIFIED in Flame 2026-07-28** (user pulled working crypto mattes) — which also proves
   integer GLSL (`uint`/`uintBitsToFloat`) works in Flame's dialect; both are whitelisted in
   the validator. Reuse the byte-split pattern for any bit-precise or out-of-clamp value.
+- **Variable fields display 2 decimals but store/evaluate full float32 precision** — typing
+  `0.167` shows `0.17` but the expression uses 0.167 (well, the nearest float32,
+  ~0.16699999). The rounding is display-only: Flame's own saves store full-precision
+  `<Value>`s (e.g. `-13.4499998`, `362.716919` in
+  `documentation/pixelexpression1.pixel_expression_node`), and the GLSL reads the channel,
+  not the display string. So sub-0.01-significant defaults are safe.
 
 ## Conventions used across the library
 - **Depth tools:** depth always arrives on **Matte 1 (`m1`)**.
